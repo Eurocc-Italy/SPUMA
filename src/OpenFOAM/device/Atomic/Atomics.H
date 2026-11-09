@@ -42,6 +42,8 @@ SourceFiles
 
 #if defined(have_cuda) || defined(have_hip)
     #include "deviceAtomic.H"
+#elif defined(have_sycl)
+    #include "syclAtomic.H"
 #endif
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
@@ -51,6 +53,8 @@ namespace Foam
 
 #if defined(have_cuda) || defined(have_hip)
     typedef deviceAtomic foamAtomic;
+#elif defined(have_sycl)
+    typedef syclAtomic foamAtomic;
 #else
     typedef cpuAtomic foamAtomic;
 #endif
