@@ -69,6 +69,8 @@ int main(int argc, char *argv[])
 
     const scalar pAlpha = mesh.solutionDict().getOrDefault("pAlpha", 1.0);
 
+    Info<< "Rhie-Chow correction increase factor: " << pAlpha << endl;
+
     turbulence->validate();
 
     Info<< "\nStarting time loop\n" << endl;

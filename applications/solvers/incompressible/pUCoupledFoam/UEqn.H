@@ -10,4 +10,6 @@
 
     UEqn.relax();
 
+    fvOptions.constrain(UEqn);
+
     UpEqn.insertEquation(UEqn, 0, 0);
