@@ -28,6 +28,7 @@ License
 \*---------------------------------------------------------------------------*/
 
 #include "TPBiCGStab.H"
+#include <cmath>
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -102,17 +103,33 @@ Foam::TPBiCGStab<Type, DType, LUType>::solve
         Type(cmptDivide(gSumCmptMag(rA, comm), normFactor));
     solverPerf.finalResidual() = solverPerf.initialResidual();
 
-    // --- Check convergence, solve if not converged
-    if
-    (
-        this->minIter_ > 0
-     || !solverPerf.checkConvergence
+    // An exact residual leaves no Krylov direction, even with minIter > 0.
+    // checkConvergence uses a strict comparison, including for tolerance 0.
+    const auto converged = [&]()
+    {
+        const bool exact = cmptMax(solverPerf.finalResidual()) == 0;
+        return
+            (exact || nIter >= this->minIter_)
+         && solverPerf.checkConvergence
+            (
+                exact
+              ? Type(pTraits<Type>::one*SolverPerformance<Type>::vsmall_)
+              : this->tolerance_,
+                this->relTol_,
+                this->log_
+            );
+    };
+
+    // The recurrence uses a single scalar for all components.
+    const auto breakdown = [&](const scalar value)
+    {
+        return solverPerf.checkSingularity
         (
-            this->tolerance_,
-            this->relTol_,
-            this->log_
-        )
-    )
+            pTraits<Type>::one*(std::isfinite(value) ? mag(value) : scalar(0))
+        );
+    };
+
+    if (!converged())
     {
         Field<Type> AyA(nCells);
         Type* __restrict__ AyAPtr = AyA.begin();
@@ -150,14 +167,7 @@ Foam::TPBiCGStab<Type, DType, LUType>::solve
 
             rA0rA = gSumProd(rA0, rA, comm);
 
-            // --- Test for singularity
-            if
-            (
-                solverPerf.checkSingularity
-                (
-                    pTraits<Type>::one*mag(rA0rA)
-                )
-            )
+            if (breakdown(rA0rA))
             {
                 break;
             }
@@ -173,19 +183,12 @@ Foam::TPBiCGStab<Type, DType, LUType>::solve
             }
             else
             {
-                // --- Test for singularity
-                if
-                (
-                    solverPerf.checkSingularity
-                    (
-                        pTraits<Type>::one*mag(omega)
-                    )
-                )
+                const scalar beta = (rA0rA/rA0rAold)*(alpha/omega);
+                if (!std::isfinite(beta))
                 {
+                    solverPerf.checkSingularity(pTraits<Type>::zero);
                     break;
                 }
-
-                const scalar beta = (rA0rA/rA0rAold)*(alpha/omega);
 
                 auto Lambda2 = [=](label cell)
                 {
@@ -203,7 +206,17 @@ Foam::TPBiCGStab<Type, DType, LUType>::solve
 
             const scalar rA0AyA = gSumProd(rA0, AyA, comm);
 
+            if (breakdown(rA0AyA))
+            {
+                break;
+            }
+
             alpha = rA0rA/rA0AyA;
+            if (!std::isfinite(alpha))
+            {
+                solverPerf.checkSingularity(pTraits<Type>::zero);
+                break;
+            }
 
             // --- Calculate sA
             auto Lambda3 = [=](label cell)
@@ -212,20 +225,12 @@ Foam::TPBiCGStab<Type, DType, LUType>::solve
             };
             exec.parallelFor(Lambda3, nCells);
 
-            // --- Test sA for convergence
+            // Restore the residual of psi if stabilisation breaks down.
+            const Type oldResidual(solverPerf.finalResidual());
             solverPerf.finalResidual() =
                 Type(cmptDivide(gSumCmptMag(sA, comm), normFactor));
 
-            if
-            (
-                nIter >= this->minIter_
-             && solverPerf.checkConvergence
-                (
-                    this->tolerance_,
-                    this->relTol_,
-                    this->log_
-                )
-            )
+            if (converged())
             {
                 auto Lambda4 = [=](label cell)
                 {
@@ -234,11 +239,7 @@ Foam::TPBiCGStab<Type, DType, LUType>::solve
                 exec.parallelFor(Lambda4, nCells);
 
                 ++nIter;
-
-                solverPerf.nIterations() =
-                    pTraits<typename pTraits<Type>::labelType>::one*nIter;
-
-                return solverPerf;
+                break;
             }
 
             // --- Precondition sA
@@ -249,9 +250,21 @@ Foam::TPBiCGStab<Type, DType, LUType>::solve
 
             const scalar tAtA = gSumProd(tA, tA, comm);
 
+            if (breakdown(tAtA))
+            {
+                solverPerf.finalResidual() = oldResidual;
+                break;
+            }
+
             // --- Calculate omega from tA and sA
             //     (cheaper than using zA with preconditioned tA)
             omega = gSumProd(tA, sA, comm)/tAtA;
+
+            if (breakdown(omega))
+            {
+                solverPerf.finalResidual() = oldResidual;
+                break;
+            }
 
             // --- Update solution and residual
             auto Lambda5 = [=](label cell)
@@ -263,18 +276,12 @@ Foam::TPBiCGStab<Type, DType, LUType>::solve
 
             solverPerf.finalResidual() =
                 Type(cmptDivide(gSumCmptMag(rA, comm), normFactor));
+
+            ++nIter;
         } while
         (
-            (
-                ++nIter < this->maxIter_
-             && !solverPerf.checkConvergence
-                (
-                    this->tolerance_,
-                    this->relTol_,
-                    this->log_
-                )
-            )
-         || nIter < this->minIter_
+            !converged()
+         && (nIter < this->maxIter_ || nIter < this->minIter_)
         );
     }
 
