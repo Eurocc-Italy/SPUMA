@@ -601,6 +601,14 @@ SolverPerformance<vector4> fvBlockMatrix<vector4, tensor4>::solve
             );
             this->interfaces().set(patchi, &cyclicInterfaces[patchi]);
         }
+        else
+        {
+            FatalErrorInFunction
+                << "Unsupported vector4 interface "
+                << meshInterfaces[patchi].type() << " on patch "
+                << mesh.boundary()[patchi].name()
+                << exit(FatalError);
+        }
     }
 
     const word solverName(U.name() + p.name());

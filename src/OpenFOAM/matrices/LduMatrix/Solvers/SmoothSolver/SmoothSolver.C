@@ -59,6 +59,15 @@ void Foam::SmoothSolver<Type, DType, LUType>::readControls()
 {
     LduMatrix<Type, DType, LUType>::solver::readControls();
     this->controlDict_.readIfPresent("nSweeps", nSweeps_);
+    if constexpr (std::is_same<DType, tensor4>::value)
+    {
+        if (!nSweeps_)
+        {
+            FatalIOErrorInFunction(this->controlDict_)
+                << "tensor4 SmoothSolver requires non-zero nSweeps"
+                << exit(FatalIOError);
+        }
+    }
 }
 
 

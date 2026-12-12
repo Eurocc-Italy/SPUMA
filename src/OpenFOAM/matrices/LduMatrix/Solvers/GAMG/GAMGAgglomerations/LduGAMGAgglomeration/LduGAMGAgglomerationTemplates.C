@@ -27,6 +27,7 @@ License
 
 #include "LduGAMGAgglomeration.H"
 #include "globalIndex.H"
+#include "tensor4.H"
 
 namespace
 {
@@ -101,6 +102,28 @@ Foam::LduGAMGAgglomeration::New
     const dictionary& controlDict
 )
 {
+    // Check unsupported block paths even when the hierarchy is cached.
+    if constexpr (std::is_same<DType, tensor4>::value)
+    {
+        if (controlDict.getOrDefault<label>("mergeLevels", 1) > 1)
+        {
+            FatalIOErrorInFunction(controlDict)
+                << "tensor4 GAMG requires mergeLevels 1"
+                << exit(FatalIOError);
+        }
+
+        if
+        (
+            controlDict.getOrDefault<word>("processorAgglomerator", "none")
+         != "none"
+        )
+        {
+            FatalIOErrorInFunction(controlDict)
+                << "tensor4 GAMG requires processorAgglomerator none"
+                << exit(FatalIOError);
+        }
+    }
+
     const lduMesh& mesh = matrix.mesh();
 
     const LduGAMGAgglomeration* agglomPtr =

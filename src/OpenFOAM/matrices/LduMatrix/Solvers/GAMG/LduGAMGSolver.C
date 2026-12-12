@@ -321,6 +321,16 @@ void Foam::LduGAMGSolver<Type, DType, LUType>::readControls()
     LduMatrix<Type, DType, LUType>::solver::readControls();
 
     this->controlDict_.readIfPresent("nPreSweeps", nPreSweeps_);
+    if constexpr (std::is_same<DType, tensor4>::value)
+    {
+        // Post-smoothing the total correction requires the original RHS.
+        if (nPreSweeps_ != 0)
+        {
+            FatalIOErrorInFunction(this->controlDict_)
+                << "tensor4 GAMG requires nPreSweeps 0"
+                << exit(FatalIOError);
+        }
+    }
     this->controlDict_.readIfPresent
     (
         "preSweepsLevelMultiplier",
