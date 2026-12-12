@@ -124,6 +124,7 @@ Foam::LduGAMGAgglomeration::New
         }
     }
 
+    const bool geometric = useFaceAreaPair(controlDict);
     const lduMesh& mesh = matrix.mesh();
 
     const LduGAMGAgglomeration* agglomPtr =
@@ -153,13 +154,14 @@ Foam::LduGAMGAgglomeration::New
             << exit(FatalError);
     }
 
-
     autoPtr<LduGAMGAgglomeration> newAgglomPtr
     (
         LduGAMGAgglomeration::New
         (
             mesh,
-            algebraicPairFaceWeights(matrix),
+            geometric
+          ? faceAreaPairWeights(mesh)
+          : algebraicPairFaceWeights(matrix),
             controlDict
         )
     );

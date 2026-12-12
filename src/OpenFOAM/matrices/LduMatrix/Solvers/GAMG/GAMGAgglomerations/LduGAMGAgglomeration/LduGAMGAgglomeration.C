@@ -27,6 +27,7 @@ License
 
 #include "LduGAMGAgglomeration.H"
 #include "algebraicPairLduGAMGAgglomeration.H"
+#include "polyMesh.H"
 #include "dictionary.H"
 #include "Time.H"
 
@@ -156,12 +157,7 @@ bool LduGAMGAgglomeration::movePoints()
 }
 
 
-autoPtr<LduGAMGAgglomeration> LduGAMGAgglomeration::New
-(
-    const lduMesh& mesh,
-    const scalarField& faceWeights,
-    const dictionary& controlDict
-)
+bool LduGAMGAgglomeration::useFaceAreaPair(const dictionary& controlDict)
 {
     const word agglomeratorType
     (
@@ -172,15 +168,56 @@ autoPtr<LduGAMGAgglomeration> LduGAMGAgglomeration::New
         )
     );
 
+    if (agglomeratorType == "faceAreaPair")
+    {
+        return true;
+    }
+
     if (agglomeratorType != algebraicPairLduGAMGAgglomeration::typeName())
     {
-        FatalErrorInFunction
+        FatalIOErrorInFunction(controlDict)
             << "Unsupported LduMatrix GAMG agglomerator '" << agglomeratorType
-            << "'. Only '" << algebraicPairLduGAMGAgglomeration::typeName()
-            << "' is implemented in the native serial path"
+            << "'. Available: " << algebraicPairLduGAMGAgglomeration::typeName()
+            << " faceAreaPair"
+            << exit(FatalIOError);
+    }
+
+    return false;
+}
+
+
+scalarField LduGAMGAgglomeration::faceAreaPairWeights(const lduMesh& mesh)
+{
+    const polyMesh* pMesh = dynamic_cast<const polyMesh*>(&mesh);
+
+    if
+    (
+        !pMesh
+     || pMesh->nInternalFaces() != mesh.lduAddr().upperAddr().size()
+    )
+    {
+        FatalErrorInFunction
+            << "faceAreaPair requires a polyMesh with matching internal faces"
             << exit(FatalError);
     }
 
+    // Same perturbation as faceAreaPairGAMGAgglomeration on static meshes
+    const vectorField Sf
+    (
+        SubField<vector>(pMesh->faceAreas(), pMesh->nInternalFaces())
+    );
+
+    return mag(cmptMultiply(Sf/sqrt(mag(Sf)), vector(1, 1.01, 1.02)));
+}
+
+
+autoPtr<LduGAMGAgglomeration> LduGAMGAgglomeration::New
+(
+    const lduMesh& mesh,
+    const scalarField& faceWeights,
+    const dictionary& controlDict
+)
+{
     return autoPtr<LduGAMGAgglomeration>
     (
         new algebraicPairLduGAMGAgglomeration(mesh, faceWeights, controlDict)

@@ -27,11 +27,11 @@ Class
     Foam::LduGAMGAgglomeration
 
 Description
-    Native serial GAMG agglomeration hierarchy for coupled LduMatrix solvers.
+    Pair agglomeration hierarchy for coupled LduMatrix solvers.
 
     As GAMGAgglomeration, the hierarchy is a MeshObject: it is built from the
-    first matrix and reused by the following solves, and rebuilt after mesh
-    motion every updateInterval time steps.
+    first matrix or internal face areas and reused by the following solves.
+    Use a distinct name for each set of agglomeration controls.
 
 SourceFiles
     LduGAMGAgglomeration.C
@@ -161,7 +161,13 @@ protected:
             const dictionary& controlDict
         );
 
-        //- Return the selected native agglomerator for the given face weights.
+        //- Validate the selector and choose the source of the pair weights
+        static bool useFaceAreaPair(const dictionary& controlDict);
+
+        //- Geometric weights for the internal faces of a polyMesh
+        static scalarField faceAreaPairWeights(const lduMesh& mesh);
+
+        //- Build the pair hierarchy from the selected weights
         static autoPtr<LduGAMGAgglomeration> New
         (
             const lduMesh& mesh,
@@ -272,7 +278,7 @@ public:
     virtual ~LduGAMGAgglomeration() = default;
 
     //- Return the agglomeration registered on the matrix mesh, building it
-    //- from the matrix coefficients if absent or out of date
+    //- from the selected weights if absent or out of date
     template<class Type, class DType, class LUType>
     static const LduGAMGAgglomeration& New
     (
