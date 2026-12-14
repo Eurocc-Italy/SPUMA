@@ -332,9 +332,6 @@ $(mixingPlanePatches)/mixingPlanePolyPatch/mixingPlanePolyPatch.C
 $(mixingPlanePatches)/mixingPlanePointPatch/mixingPlanePointPatch.C
 $(mixingPlanePatches)/mixingPlaneInterpolation/mixingPlaneInterpolationName.C
 
-GGI=GGIInterpolation
-GGIPatches=$(GGI)/patches/GGI
-$(GGIPatches)/GGIInterpolation/GGIInterpolationName.C
 
 extraPreconditioners=matrices/lduMatrix/preconditioners/distributedDILUPreconditioner
 $(extraPreconditioners)/distributedDILUPreconditioner.C

@@ -71,7 +71,6 @@ namespace Foam
     defineTypeNameAndDebug(MixingPlaneInterpolationName, 0);
 
     defineTemplateTypeNameAndDebug(mixingPlaneZoneInterpolation, false);
-    defineTemplateTypeNameAndDebug(ggiZoneInterpolation, false);
 }
 
 const Foam::Enum<Foam::MixingPlaneInterpolationName::discretizationMethod>
@@ -138,13 +137,6 @@ Foam::MixingPlaneInterpolationName::mixingTypeNames_
     { mixingType::MIXING_UNKNOWN,   "Unknown" }
 });
 
-const Foam::Enum<Foam::MixingPlaneInterpolationName::wfEvalMethod>
-Foam::MixingPlaneInterpolationName::wfEvalMethodNames_
-({
-    { wfEvalMethod::GGI,                             "ggi" },
-    { wfEvalMethod::AMI,                             "ami" },
-    { wfEvalMethod::WFEVALMETHOD_UNKNOWN, "Unknown" }
-});
 
 
 // ************************************************************************* //

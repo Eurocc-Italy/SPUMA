@@ -129,7 +129,6 @@ SourceFiles
 #include "fe_coordinateSystem.H"
 
 #include "boundBox.H"
-#include "ggiInterpolation.H"
 #include "cylindricalCS.H"
 #include "primitivePatch.H"
 #include "standAlonePatch.H"
@@ -225,13 +224,6 @@ public:
             MIXING_UNKNOWN
         };
 
-        //- Define the method for evaluating the mixingPlane weighting factors
-        enum wfEvalMethod
-        {
-            GGI,
-            AMI,
-            WFEVALMETHOD_UNKNOWN
-        };
 
     // Static data
 
@@ -254,9 +246,6 @@ public:
 
        //- Mixing names
        static const Enum<mixingType> mixingTypeNames_;
-
-       //- Interpolator names
-       static const Enum<wfEvalMethod> wfEvalMethodNames_;
 
 
     // Constructors
@@ -355,10 +344,6 @@ class MixingPlaneInterpolation
         sweepAxis sweepAxisType_;
         stackAxis stackAxisType_;
 
-        //- Weighting factors evaluation method
-        //  Type of method for computing the mixingPlane weighting factors
-        //  AMI, GGI (default)
-        wfEvalMethod wfEvalMethod_;
 
         //- Tolerance distance from r=zero.
         //  Tolerance factor to account for rounding error for discretization
@@ -742,7 +727,6 @@ public:
             const ribbonDiscretization& discretizationType,
             const sweepAxis& sweepAxisType,
             const stackAxis& stackAxisType,
-            const wfEvalMethod& wfEvalMethod,
             const scalar& tolPointDistanceFromRzero
         );
 

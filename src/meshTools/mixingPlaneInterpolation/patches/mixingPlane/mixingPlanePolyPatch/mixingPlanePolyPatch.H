@@ -120,9 +120,6 @@ class mixingPlanePolyPatch
         mixingPlaneInterpolation::sweepAxis sweepAxisType_;
         mixingPlaneInterpolation::stackAxis stackAxisType_;
 
-        //- Method for evaluating the mixingPlane weighting factors
-        //  GGI (default), AMI
-        mixingPlaneInterpolation::wfEvalMethod wfEvalMethod_;
 
         //- User-defined interpolation profile file name
         fileName userProfileFile_;

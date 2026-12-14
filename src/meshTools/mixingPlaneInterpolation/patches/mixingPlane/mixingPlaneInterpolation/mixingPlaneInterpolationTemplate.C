@@ -68,6 +68,7 @@ Contributor
 #include "transform.H"
 #include "vtkSurfaceWriter.H"
 #include "debug.H"
+#include "OFstream.H"
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
 namespace Foam
@@ -201,7 +202,6 @@ MixingPlaneInterpolation
     const ribbonDiscretization& discretizationType,
     const MixingPlaneInterpolationName::sweepAxis& sweepAxisType,
     const MixingPlaneInterpolationName::stackAxis& stackAxisType,
-    const MixingPlaneInterpolationName::wfEvalMethod& wfEvalMethod,
     const scalar& tolPointDistanceFromRzero
 )
 :
@@ -211,7 +211,6 @@ MixingPlaneInterpolation
     ribbonDiscretization_(discretizationType),
     sweepAxisType_(sweepAxisType),
     stackAxisType_(stackAxisType),
-    wfEvalMethod_(wfEvalMethod),
     tolPointDistanceFromRzero_(tolPointDistanceFromRzero),
     interpolationProfile_(),
 

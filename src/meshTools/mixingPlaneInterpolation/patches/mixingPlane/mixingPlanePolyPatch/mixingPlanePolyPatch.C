@@ -204,7 +204,6 @@ void Foam::mixingPlanePolyPatch::calcPatchToPatch() const
                 ribbonDiscretization_,
                 sweepAxisType_,
                 stackAxisType_,
-                wfEvalMethod_,
                 tolPointDistanceFromRzero_
             );
 
@@ -579,7 +578,6 @@ Foam::mixingPlanePolyPatch::mixingPlanePolyPatch
     ribbonDiscretization_(),
     sweepAxisType_(mixingPlaneInterpolation::SWEEP_UNKNOWN),
     stackAxisType_(mixingPlaneInterpolation::STACK_UNKNOWN),
-    wfEvalMethod_(mixingPlaneInterpolation::WFEVALMETHOD_UNKNOWN),
     userProfileFile_(fileName::null),
     writeAveragedPatchField_(false),
     shadowIndex_(-1),
@@ -620,7 +618,6 @@ Foam::mixingPlanePolyPatch::mixingPlanePolyPatch
     ribbonDiscretization_(),
     sweepAxisType_(mixingPlaneInterpolation::SWEEP_UNKNOWN),
     stackAxisType_(mixingPlaneInterpolation::STACK_UNKNOWN),
-    wfEvalMethod_(mixingPlaneInterpolation::WFEVALMETHOD_UNKNOWN),
     userProfileFile_(fileName::null),
     writeAveragedPatchField_(dict.getOrDefault("writeAveragedPatchField", false)),
     shadowIndex_(-1),
@@ -682,12 +679,6 @@ Foam::mixingPlanePolyPatch::mixingPlanePolyPatch
             (
                 ribbonPatchSubDict.lookup("stackAxis")
             );
-
-        wfEvalMethod_ =
-            mixingPlaneInterpolation::wfEvalMethodNames_
-            [
-                dict.lookupOrDefault<word>("weightFactorsEvalMethod", "ggi")
-            ];
 
         ribbonDiscretization_.method =
             mixingPlaneInterpolation::discretizationMethodNames_.read
@@ -810,7 +801,6 @@ Foam::mixingPlanePolyPatch::mixingPlanePolyPatch
     ribbonDiscretization_(pp.ribbonDiscretization_),
     sweepAxisType_(pp.sweepAxisType_),
     stackAxisType_(pp.stackAxisType_),
-    wfEvalMethod_(pp.wfEvalMethod_),
     userProfileFile_(pp.userProfileFile_),
     writeAveragedPatchField_(pp.writeAveragedPatchField_),
     shadowIndex_(-1),
@@ -840,7 +830,6 @@ Foam::mixingPlanePolyPatch::mixingPlanePolyPatch
     ribbonDiscretization_(pp.ribbonDiscretization_),
     sweepAxisType_(pp.sweepAxisType_),
     stackAxisType_(pp.stackAxisType_),
-    wfEvalMethod_(pp.wfEvalMethod_),
     userProfileFile_(pp.userProfileFile_),
     writeAveragedPatchField_(pp.writeAveragedPatchField_),
     shadowIndex_(-1),
@@ -875,7 +864,6 @@ Foam::mixingPlanePolyPatch::mixingPlanePolyPatch
     ribbonDiscretization_(pp.ribbonDiscretization_),
     sweepAxisType_(pp.sweepAxisType_),
     stackAxisType_(pp.stackAxisType_),
-    wfEvalMethod_(pp.wfEvalMethod_),
     userProfileFile_(pp.userProfileFile_),
     writeAveragedPatchField_(pp.writeAveragedPatchField_),
     shadowIndex_(-1),
@@ -907,7 +895,6 @@ Foam::mixingPlanePolyPatch::mixingPlanePolyPatch
     ribbonDiscretization_(pp.ribbonDiscretization_),
     sweepAxisType_(pp.sweepAxisType_),
     stackAxisType_(pp.stackAxisType_),
-    wfEvalMethod_(pp.wfEvalMethod_),
     userProfileFile_(pp.userProfileFile_),
     writeAveragedPatchField_(pp.writeAveragedPatchField_),
     shadowIndex_(-1),
@@ -1565,10 +1552,6 @@ void Foam::mixingPlanePolyPatch::write(Ostream& os) const
             os.writeKeyword("userProfileFile") << userProfileFile_
                 << token::END_STATEMENT << nl;
         }
-
-        os.writeKeyword("weightFactorsEvalMethod")
-            << mixingPlaneInterpolation::wfEvalMethodNames_[wfEvalMethod_]
-            << token::END_STATEMENT << nl;
 
         os.writeKeyword("writeAveragedPatchField") << writeAveragedPatchField_
                 << token::END_STATEMENT << nl;
