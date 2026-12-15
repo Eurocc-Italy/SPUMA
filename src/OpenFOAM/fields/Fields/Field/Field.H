@@ -623,6 +623,11 @@ public:
 
 #ifdef NoRepository
     #include "Field.C"
+
+    // Share common non-inline assignments via libOpenFOAM.
+    #define FOAM_FIELD_ASSIGNMENT_TEMPLATE extern template
+    #include "FieldAssignmentInstantiations.H"
+    #undef FOAM_FIELD_ASSIGNMENT_TEMPLATE
 #endif
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
