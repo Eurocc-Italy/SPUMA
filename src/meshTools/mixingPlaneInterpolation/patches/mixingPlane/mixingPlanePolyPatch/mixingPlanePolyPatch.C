@@ -1,4 +1,24 @@
 /*---------------------------------------------------------------------------*\
+  *      .  *_______ * ______ .  __ *  __ * ___ .___    .  ___ .   *  .     *
+    *  .    /       | |   _  \  |  |  |  | |   \/   | *   /   \ *   .    *   .
+ *    .  * .\   (---*.|  |_)  |.|  |  |  |*|  \  /  |. * /  *  \  .  *     *
+ =^^=^^==^^^=\   \^=^=|   ___/=^|  |^=|  |=|  |\/|  |^^=/  /=\  \^=^=^^===^^^=
+ 0  o  O  o---)   \ 0 |  |   0  |  o--o  |o|  |  |  | o/  _____  \ 0   o  O
+     0    |_______/   |__| o   o \______/  |__| 0|__| /__/  o  \__\   o
+  O   o  o        0  o      0   O        o    o       O  o     0   o    0  o
+-------------------------------------------------------------------------------
+    Copyright (C) 2026 Cineca
+-------------------------------------------------------------------------------
+License
+    This file is part of SPUMA.
+
+    Notice:
+    This is an integration of mixing plane code from the TurboWG project
+    into SPUMA.
+    The original licence notes are preserved.
+\*---------------------------------------------------------------------------*/
+
+/*---------------------------------------------------------------------------*\
 
 License
     This file is part of the TurboWG project:
@@ -567,7 +587,7 @@ Foam::mixingPlanePolyPatch::mixingPlanePolyPatch
 
     csPtr_
     (
-        new fe::coordinateSystem
+        new coordinateSystem
         (
             "mixingCS",
             vector::zero,
@@ -607,7 +627,7 @@ Foam::mixingPlanePolyPatch::mixingPlanePolyPatch
     coupleGroup_(dict),
     csPtr_
     (
-        new fe::coordinateSystem
+        new coordinateSystem
         (
             "mixingCS",
             vector::zero,
@@ -659,12 +679,8 @@ Foam::mixingPlanePolyPatch::mixingPlanePolyPatch
     {
         // Master side, read additional data
 
-        csPtr_ =
-            fe::coordinateSystem::New
-            (
-                "mixingCS",
-                dict.subDict("coordinateSystem")
-            );
+        csPtr_ = coordinateSystem::New(dict, "coordinateSystem");
+        csPtr_->rename("mixingCS");
 
         const dictionary& ribbonPatchSubDict = dict.subDict("ribbonPatch");
 
@@ -960,7 +976,7 @@ Foam::label Foam::mixingPlanePolyPatch::shadowIndex() const
 }
 
 
-const Foam::fe::coordinateSystem& Foam::mixingPlanePolyPatch::cs() const
+const Foam::coordinateSystem& Foam::mixingPlanePolyPatch::cs() const
 {
     if (master())
     {
@@ -1470,9 +1486,7 @@ void Foam::mixingPlanePolyPatch::write(Ostream& os) const
     // Note: only master writes the data
     if (master() || shadowIndex_ == -1)
     {
-        // Write coordinate system dictionary.  Check by hand.  HJ, 26/Jan/2011
-        os.writeKeyword("coordinateSystem");
-        csPtr_().writeDict(os, true);
+        csPtr_->writeEntry("coordinateSystem", os);
 
         dictionary ribbonPatchDict("ribbonPatch");
 

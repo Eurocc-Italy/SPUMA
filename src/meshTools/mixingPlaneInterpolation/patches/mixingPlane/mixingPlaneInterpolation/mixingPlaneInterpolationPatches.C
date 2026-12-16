@@ -1,4 +1,24 @@
 /*---------------------------------------------------------------------------*\
+  *      .  *_______ * ______ .  __ *  __ * ___ .___    .  ___ .   *  .     *
+    *  .    /       | |   _  \  |  |  |  | |   \/   | *   /   \ *   .    *   .
+ *    .  * .\   (---*.|  |_)  |.|  |  |  |*|  \  /  |. * /  *  \  .  *     *
+ =^^=^^==^^^=\   \^=^=|   ___/=^|  |^=|  |=|  |\/|  |^^=/  /=\  \^=^=^^===^^^=
+ 0  o  O  o---)   \ 0 |  |   0  |  o--o  |o|  |  |  | o/  _____  \ 0   o  O
+     0    |_______/   |__| o   o \______/  |__| 0|__| /__/  o  \__\   o
+  O   o  o        0  o      0   O        o    o       O  o     0   o    0  o
+-------------------------------------------------------------------------------
+    Copyright (C) 2026 Cineca
+-------------------------------------------------------------------------------
+License
+    This file is part of SPUMA.
+
+    Notice:
+    This is an integration of mixing plane code from the TurboWG project
+    into SPUMA.
+    The original licence notes are preserved.
+\*---------------------------------------------------------------------------*/
+
+/*---------------------------------------------------------------------------*\
 
 License
     This file is part of the TurboWG project:
@@ -120,7 +140,7 @@ MixingPlaneInterpolation<MasterPatch, SlavePatch>::correctStraddlingFaces
     label newPointLabel = localCoordFacesPoint.size();
 
     // Collect data on span limiting from coordinate system
-    fe::coordinateSystem::spanInfo spanLimited = cs().spanLimited();
+    coordinateSystem::spanInfo spanLimited = cs().spanLimited();
     boundBox spanBounds = cs().spanBounds();
 
     const direction sweepDir = sweepAxisSwitch();
@@ -501,7 +521,7 @@ MixingPlaneInterpolation<MasterPatch, SlavePatch>::calcMixingPlanePatch() const
     );
 
     // Collect data on span limiting from coordinate system
-    fe::coordinateSystem::spanInfo spanLimited = cs().spanLimited();
+    coordinateSystem::spanInfo spanLimited = cs().spanLimited();
     boundBox spanBounds = cs().spanBounds();
 
     const direction sweepDir = sweepAxisSwitch();

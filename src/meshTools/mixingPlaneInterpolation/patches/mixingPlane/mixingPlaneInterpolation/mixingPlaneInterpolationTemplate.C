@@ -1,4 +1,24 @@
 /*---------------------------------------------------------------------------*\
+  *      .  *_______ * ______ .  __ *  __ * ___ .___    .  ___ .   *  .     *
+    *  .    /       | |   _  \  |  |  |  | |   \/   | *   /   \ *   .    *   .
+ *    .  * .\   (---*.|  |_)  |.|  |  |  |*|  \  /  |. * /  *  \  .  *     *
+ =^^=^^==^^^=\   \^=^=|   ___/=^|  |^=|  |=|  |\/|  |^^=/  /=\  \^=^=^^===^^^=
+ 0  o  O  o---)   \ 0 |  |   0  |  o--o  |o|  |  |  | o/  _____  \ 0   o  O
+     0    |_______/   |__| o   o \______/  |__| 0|__| /__/  o  \__\   o
+  O   o  o        0  o      0   O        o    o       O  o     0   o    0  o
+-------------------------------------------------------------------------------
+    Copyright (C) 2026 Cineca
+-------------------------------------------------------------------------------
+License
+    This file is part of SPUMA.
+
+    Notice:
+    This is an integration of mixing plane code from the TurboWG project
+    into SPUMA.
+    The original licence notes are preserved.
+\*---------------------------------------------------------------------------*/
+
+/*---------------------------------------------------------------------------*\
 
 License
     This file is part of the TurboWG project:
@@ -198,7 +218,7 @@ MixingPlaneInterpolation
 (
     const MasterPatch& masterPatch,
     const SlavePatch& slavePatch,
-    const fe::coordinateSystem& cs,
+    const coordinateSystem& cs,
     const ribbonDiscretization& discretizationType,
     const MixingPlaneInterpolationName::sweepAxis& sweepAxisType,
     const MixingPlaneInterpolationName::stackAxis& stackAxisType,
@@ -278,7 +298,7 @@ MixingPlaneInterpolation<MasterPatch, SlavePatch>::~MixingPlaneInterpolation()
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
 
 template<class MasterPatch, class SlavePatch>
-const Foam::fe::coordinateSystem&
+const Foam::coordinateSystem&
 MixingPlaneInterpolation<MasterPatch, SlavePatch>::cs() const
 {
     return cs_;

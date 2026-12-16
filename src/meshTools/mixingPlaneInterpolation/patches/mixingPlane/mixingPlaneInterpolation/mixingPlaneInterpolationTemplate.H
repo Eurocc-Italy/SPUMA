@@ -1,4 +1,24 @@
 /*---------------------------------------------------------------------------*\
+  *      .  *_______ * ______ .  __ *  __ * ___ .___    .  ___ .   *  .     *
+    *  .    /       | |   _  \  |  |  |  | |   \/   | *   /   \ *   .    *   .
+ *    .  * .\   (---*.|  |_)  |.|  |  |  |*|  \  /  |. * /  *  \  .  *     *
+ =^^=^^==^^^=\   \^=^=|   ___/=^|  |^=|  |=|  |\/|  |^^=/  /=\  \^=^=^^===^^^=
+ 0  o  O  o---)   \ 0 |  |   0  |  o--o  |o|  |  |  | o/  _____  \ 0   o  O
+     0    |_______/   |__| o   o \______/  |__| 0|__| /__/  o  \__\   o
+  O   o  o        0  o      0   O        o    o       O  o     0   o    0  o
+-------------------------------------------------------------------------------
+    Copyright (C) 2026 Cineca
+-------------------------------------------------------------------------------
+License
+    This file is part of SPUMA.
+
+    Notice:
+    This is an integration of mixing plane code from the TurboWG project
+    into SPUMA.
+    The original licence notes are preserved.
+\*---------------------------------------------------------------------------*/
+
+/*---------------------------------------------------------------------------*\
 
 License
     This file is part of the TurboWG project:
@@ -126,7 +146,6 @@ SourceFiles
 #include "intersection.H"
 #include "point2D.H"
 #include "Enum.H"
-#include "fe_coordinateSystem.H"
 
 #include "boundBox.H"
 #include "cylindricalCS.H"
@@ -333,7 +352,7 @@ class MixingPlaneInterpolation
         // we need to memorize this information when using the constructor
 
         //- Coordinate system for averaging
-        const fe::coordinateSystem& cs_;
+        const coordinateSystem& cs_;
 
         //- Type of mixing plane ribbon discretization algorithm
         ribbonDiscretization ribbonDiscretization_;
@@ -723,7 +742,7 @@ public:
         (
             const MasterPatch& masterPatch,
             const SlavePatch& slavePatch,
-            const fe::coordinateSystem& cs,
+            const coordinateSystem& cs,
             const ribbonDiscretization& discretizationType,
             const sweepAxis& sweepAxisType,
             const stackAxis& stackAxisType,
@@ -753,7 +772,7 @@ public:
             }
 
             //- Return coordinate system
-           const fe::coordinateSystem& cs() const;
+           const coordinateSystem& cs() const;
 
             //- Return number of profile bands
             label nProfileBands() const

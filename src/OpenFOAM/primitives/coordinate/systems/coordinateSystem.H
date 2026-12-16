@@ -7,6 +7,7 @@
 -------------------------------------------------------------------------------
     Copyright (C) 2011-2016 OpenFOAM Foundation
     Copyright (C) 2018-2024 OpenCFD Ltd.
+    Copyright (C) 2026 Cineca
 -------------------------------------------------------------------------------
 License
     This file is part of OpenFOAM.
@@ -122,6 +123,7 @@ SourceFiles
 #include "pointIndList.H"
 #include "coordinateRotation.H"
 #include "autoPtr.H"
+#include "boundBox.H"
 #include "tmp.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
@@ -320,6 +322,9 @@ public:
 
     //- Runtime type information
     TypeName("coordinateSystem");
+
+    //- Type reporting on min-max bounds on coordinate span
+    typedef FixedList<Pair<bool>, 3> spanInfo;
 
         //- Helper for construction of coordinateSystem PtrList
         //  The Istream contains a word followed by a dictionary.
@@ -574,6 +579,14 @@ public:
 
 
     // Member Functions
+
+        // Global information about the coordinate system
+
+            //- Directions in which the span is limited
+            virtual spanInfo spanLimited() const;
+
+            //- Span bounds
+            virtual boundBox spanBounds() const;
 
     // Characteristics
 

@@ -1,4 +1,24 @@
 /*---------------------------------------------------------------------------*\
+  *      .  *_______ * ______ .  __ *  __ * ___ .___    .  ___ .   *  .     *
+    *  .    /       | |   _  \  |  |  |  | |   \/   | *   /   \ *   .    *   .
+ *    .  * .\   (---*.|  |_)  |.|  |  |  |*|  \  /  |. * /  *  \  .  *     *
+ =^^=^^==^^^=\   \^=^=|   ___/=^|  |^=|  |=|  |\/|  |^^=/  /=\  \^=^=^^===^^^=
+ 0  o  O  o---)   \ 0 |  |   0  |  o--o  |o|  |  |  | o/  _____  \ 0   o  O
+     0    |_______/   |__| o   o \______/  |__| 0|__| /__/  o  \__\   o
+  O   o  o        0  o      0   O        o    o       O  o     0   o    0  o
+-------------------------------------------------------------------------------
+    Copyright (C) 2026 Cineca
+-------------------------------------------------------------------------------
+License
+    This file is part of SPUMA.
+
+    Notice:
+    This is an integration of mixing plane code from the TurboWG project
+    into SPUMA.
+    The original licence notes are preserved.
+\*---------------------------------------------------------------------------*/
+
+/*---------------------------------------------------------------------------*\
 
 License
     This file is part of the TurboWG project:
@@ -371,13 +391,10 @@ MixingPlaneInterpolation<MasterPatch, SlavePatch>::calcProfile() const
     // Check for the presence of a central facet with no discretization
     // coordinates at r=0.
     // If so, we propose a solution for fixing the mesh, and we abort the computation.
-    // We only do this test for radius-based coordinates systems, with an exception for
-    // the toroidal coordinates system.
-    // MB 08/2023
+    // We only do this test for radius-based coordinates systems, in this case cylindrical
     if
     (
-        cs().type() != "coordinateSystem" &&
-        cs().type() != "toroidal"
+        cs().type() == coordSystem::cylindrical::typeName
     )
     {
         checkMissingPatchDiscretizationAtRzero

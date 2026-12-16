@@ -1,4 +1,24 @@
 /*---------------------------------------------------------------------------*\
+  *      .  *_______ * ______ .  __ *  __ * ___ .___    .  ___ .   *  .     *
+    *  .    /       | |   _  \  |  |  |  | |   \/   | *   /   \ *   .    *   .
+ *    .  * .\   (---*.|  |_)  |.|  |  |  |*|  \  /  |. * /  *  \  .  *     *
+ =^^=^^==^^^=\   \^=^=|   ___/=^|  |^=|  |=|  |\/|  |^^=/  /=\  \^=^=^^===^^^=
+ 0  o  O  o---)   \ 0 |  |   0  |  o--o  |o|  |  |  | o/  _____  \ 0   o  O
+     0    |_______/   |__| o   o \______/  |__| 0|__| /__/  o  \__\   o
+  O   o  o        0  o      0   O        o    o       O  o     0   o    0  o
+-------------------------------------------------------------------------------
+    Copyright (C) 2026 Cineca
+-------------------------------------------------------------------------------
+License
+    This file is part of SPUMA.
+
+    Notice:
+    This is an integration of mixing plane code from the TurboWG project
+    into SPUMA.
+    The original licence notes are preserved.
+\*---------------------------------------------------------------------------*/
+
+/*---------------------------------------------------------------------------*\
 
 License
     This file is part of the TurboWG project:
@@ -285,7 +305,7 @@ MixingPlaneInterpolation<MasterPatch, SlavePatch>::calcTransforms() const
     masterProfileToPatchTPtr_ = new tensorField(masterPatch_.size());
     tensorField& mProfileToPatchT = *masterProfileToPatchTPtr_;
 
-    if (cs().type() == coordinateSystem::typeName)
+    if (cs().type() == coordSystem::cartesian::typeName)
     {
         // Identity tensor for cartesian space
         mPatchToProfileT = tensor(sphericalTensor::I);
@@ -333,7 +353,7 @@ MixingPlaneInterpolation<MasterPatch, SlavePatch>::calcTransforms() const
         mPatchToProfileT =
             RodriguesRotation
             (
-                cs().axis(),
+                cs().e3(),
                 globalMasterVectors,
                 transformMasterVectors
             );
@@ -341,7 +361,7 @@ MixingPlaneInterpolation<MasterPatch, SlavePatch>::calcTransforms() const
         mProfileToPatchT =
             RodriguesRotation
             (
-                cs().axis(),
+                cs().e3(),
                 transformMasterVectors,
                 globalMasterVectors
             );
@@ -355,7 +375,7 @@ MixingPlaneInterpolation<MasterPatch, SlavePatch>::calcTransforms() const
     slaveProfileToPatchTPtr_ = new tensorField(slavePatch_.size());
     tensorField& sProfileToPatchT = *slaveProfileToPatchTPtr_;
 
-    if (cs().type() == coordinateSystem::typeName)
+    if (cs().type() == coordSystem::cartesian::typeName)
     {
         // Identity tensor for cartesian space
         sPatchToProfileT = tensor(sphericalTensor::I);
@@ -402,7 +422,7 @@ MixingPlaneInterpolation<MasterPatch, SlavePatch>::calcTransforms() const
         sPatchToProfileT =
             RodriguesRotation
             (
-                cs().axis(),
+                cs().e3(),
                 globalSlaveVectors,
                 transformSlaveVectors
             );
@@ -410,7 +430,7 @@ MixingPlaneInterpolation<MasterPatch, SlavePatch>::calcTransforms() const
         sProfileToPatchT =
             RodriguesRotation
             (
-                cs().axis(),
+                cs().e3(),
                 transformSlaveVectors,
                 globalSlaveVectors
             );

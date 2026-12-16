@@ -7,6 +7,7 @@
 -------------------------------------------------------------------------------
     Copyright (C) 2011-2016 OpenFOAM Foundation
     Copyright (C) 2018-2022 OpenCFD Ltd.
+    Copyright (C) 2026 Cineca
 -------------------------------------------------------------------------------
 License
     This file is part of OpenFOAM.
@@ -200,6 +201,40 @@ Foam::coordSystem::cylindrical::cylindrical
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
+
+Foam::coordinateSystem::spanInfo Foam::cylindricalCS::spanLimited() const
+{
+    spanInfo b(Pair<bool>(true, true));
+
+    // Upper bound or r is unlimited
+    b[0] = Pair<bool>(true, false);
+
+    // z is unlimited
+    b[2] = Pair<bool>(false, false);
+
+    return b;
+}
+
+
+Foam::boundBox Foam::cylindricalCS::spanBounds() const
+{
+    return boundBox
+    (
+        vector
+        (
+            0,
+            -constant::mathematical::pi,
+            -GREAT
+        ),
+        vector
+        (
+            GREAT,
+            constant::mathematical::pi,
+            GREAT
+        )
+    );
+}
+
 
 Foam::tensor Foam::coordSystem::cylindrical::R(const point& global) const
 {
