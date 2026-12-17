@@ -55,14 +55,6 @@ registerOptSwitch
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
-Foam::SELLAddressing::SELLAddressing()
-:
-    numRows_(0),
-    numEntries_(0),
-    numSlices_(0)
-{}
-
-
 Foam::SELLAddressing::SELLAddressing
 (
     const lduAddressing& addr
@@ -70,13 +62,18 @@ Foam::SELLAddressing::SELLAddressing
 :
     numRows_(0),
     numEntries_(0),
-    numSlices_(0)
+    numSlices_(0),
+    lowerToSELL_(poolSwitch(1)),
+    upperToSELL_(poolSwitch(1)),
+    sliceBegins_(poolSwitch(1)),
+    sliceWidths_(poolSwitch(1)),
+    cols_(poolSwitch(1))
 {
     calcAddr(addr);
 }
 
 
-// * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
+// * * * * * * * * * * * * * Private Member Functions  * * * * * * * * * * * //
 
 void Foam::SELLAddressing::calcAddr(const lduAddressing& addr) const
 {
@@ -103,13 +100,7 @@ void Foam::SELLAddressing::calcAddr(const lduAddressing& addr) const
     }
 
     // Allocate sliceWidthsPtr and fill in
-    sliceWidthsPtr_ = std::make_unique<labelList>
-    (
-        numSlices_,
-        Foam::zero{},
-        poolSwitch(1)
-    );
-    auto& sliceWidths = *sliceWidthsPtr_;
+    sliceWidths_.resize(numSlices_, 0);
 
     for (label s = 0; s < numSlices_; ++s) 
     {
@@ -125,56 +116,32 @@ void Foam::SELLAddressing::calcAddr(const lduAddressing& addr) const
                 maxWidth = nnz[rowi];
             }
         }
-        sliceWidths[s] = maxWidth;
+        sliceWidths_[s] = maxWidth;
     }
 
     // Allocate sliceBegins and fill in
-    sliceBeginsPtr_ = std::make_unique<labelList>
-    (
-        numSlices_ + 1,
-        Foam::zero{},
-        poolSwitch(1)
-    );
-    auto& sliceBegins = *sliceBeginsPtr_;
+    sliceBegins_.resize(numSlices_ + 1, 0);
 
-    sliceBegins[0] = 0;
+    sliceBegins_[0] = 0;
     for (label s = 0; s < numSlices_; ++s)
     {
-        sliceBegins[s + 1] = sliceBegins[s] + sliceWidths[s] * C;
+        sliceBegins_[s + 1] = sliceBegins_[s] + sliceWidths_[s] * C;
     }
-    numEntries_ = sliceBegins[numSlices_];
+    numEntries_ = sliceBegins_[numSlices_];
 
     // Allocate lowetToSELLPtr
-    lowerToSELLPtr_ = std::make_unique<labelList>
-    (
-        nInternalFaces,
-        Foam::zero{},
-        poolSwitch(1)
-    );
-    auto& lowerToSELL = *lowerToSELLPtr_;
+    lowerToSELL_.resize(nInternalFaces, 0);
 
     // Allocate upperToSELLPtr
-    upperToSELLPtr_ = std::make_unique<labelList>
-    (
-        nInternalFaces,
-        Foam::zero{},
-        poolSwitch(1)
-    );
-    auto& upperToSELL = *upperToSELLPtr_;
+    upperToSELL_.resize(nInternalFaces, 0);
 
     // Allocate colsPtr and initialization
-    colsPtr_ = std::make_unique<labelList>
-    (
-        numEntries_,
-        Foam::zero{},
-        poolSwitch(1)
-    );
-    auto& cols = *colsPtr_;
+    cols_.resize(numEntries_, 0);
 
     // Initialize with padding value
     for (label i = 0; i < numEntries_; ++i) 
     {
-        cols[i] = INT32_MAX;
+        cols_[i] = INT32_MAX;
     }
 
     labelList currentSlot(nCells, 0);
@@ -189,24 +156,24 @@ void Foam::SELLAddressing::calcAddr(const lduAddressing& addr) const
         {
             const label slicei = i / C;                                 // Slice index
             const label sliceRowi = i % C;                              // Local row index in slice
-            const label sliceBegin = sliceBegins[slicei];
+            const label sliceBegin = sliceBegins_[slicei];
             const label sloti = currentSlot[i]++;
             const label slotRowi = sliceBegin + sloti * C + sliceRowi;  // Column-major layout within slice
 
-            cols[slotRowi] = j;
-            upperToSELL[facei] = slotRowi; 
+            cols_[slotRowi] = j;
+            upperToSELL_[facei] = slotRowi; 
         }
 
         // Symmetric entry (j, i)
         {
             const label slicei = j / C;                                // Slice index
             const label sliceRowi = j % C;                             // Local row index in slice
-            const label sliceBegin = sliceBegins[slicei];
+            const label sliceBegin = sliceBegins_[slicei];
             const label sloti = currentSlot[j]++;
             const label slotRowi = sliceBegin + sloti * C + sliceRowi; // Column-major layout within slice
 
-            cols[slotRowi] = i;
-            lowerToSELL[facei] = slotRowi;
+            cols_[slotRowi] = i;
+            lowerToSELL_[facei] = slotRowi;
         }
     }
 
@@ -214,25 +181,12 @@ void Foam::SELLAddressing::calcAddr(const lduAddressing& addr) const
 }
 
 
-void Foam::SELLAddressing::clearOut()
-{
-    numRows_ = 0;
-    numEntries_ = 0;
-    numSlices_ = 0;
-
-    lowerToSELLPtr_.reset(nullptr);
-    upperToSELLPtr_.reset(nullptr);
-    sliceBeginsPtr_.reset(nullptr);
-    sliceWidthsPtr_.reset(nullptr);
-    colsPtr_.reset(nullptr);
-}
-
+// * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
 
 void Foam::SELLAddressing::printInfo(const lduAddressing& addr) const
 {
     const labelUList& lowerAddr = addr.lowerAddr();
     const label nCells = numRows();
-    auto& sliceWidths = *sliceWidthsPtr_;
 
     label origNnz = 2 * lowerAddr.size();
     label newNnz = 0;
@@ -241,7 +195,7 @@ void Foam::SELLAddressing::printInfo(const lduAddressing& addr) const
     {
         const label rowStart = s * C;
         const label rowEnd = (rowStart + C > nCells) ? nCells : rowStart + C;
-        newNnz += sliceWidths[s] * (rowEnd - rowStart);
+        newNnz += sliceWidths_[s] * (rowEnd - rowStart);
     }
 
     Info << "SELLAddressing info:" << nl

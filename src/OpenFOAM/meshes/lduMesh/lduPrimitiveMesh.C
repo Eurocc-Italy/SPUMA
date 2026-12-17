@@ -1474,4 +1474,28 @@ Foam::lduPrimitiveMesh::partitions(const dictionary& dict) const
 }
 
 
+const Foam::SELLAddressing&
+Foam::lduPrimitiveMesh::SELLAddr() const
+{
+    if (!SELLAddrPtr_)
+    {
+        SELLAddrPtr_ = std::make_unique<SELLAddressing>(lduAddr());
+    }
+
+    return *SELLAddrPtr_;
+}
+
+
+Foam::SELLAddressing&
+Foam::lduPrimitiveMesh::SELLAddr()
+{
+    if (!SELLAddrPtr_)
+    {
+        SELLAddrPtr_ = std::make_unique<SELLAddressing>(lduAddr());
+    }
+
+    return *SELLAddrPtr_;
+}
+
+
 // ************************************************************************* //

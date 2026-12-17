@@ -65,7 +65,9 @@ namespace Foam
 
 class SELLAddressing
 {
-    // Private Data
+private:
+
+    //- Private Data
 
         //- Number of equations/rows
         mutable label numRows_;
@@ -76,40 +78,40 @@ class SELLAddressing
         //- Number of slices
         mutable label numSlices_;
 
+    //- Demand-driven Private Data
+
+        //- Map lower values into SELL values
+        mutable labelList lowerToSELL_;
+
+        //- Map upper values into SELL values
+        mutable labelList upperToSELL_;
+
+        //- Prefix-sum of elements per slice
+        mutable labelList sliceBegins_;
+
+        //- Padded width for each slice
+        mutable labelList sliceWidths_;
+
+        //- Packed SELL column indices, padded with INT32_MAX
+        mutable labelList cols_;
+
+
+    //- Private Member Functions
+
+        //- Calculate all SELL addressing arrays from an lduAddressing
+        void calcAddr(const lduAddressing& addr) const;
+
+
 public:
 
-	//- Vector length of each slice. It should be equal to the SIMD width
+    //- Static Data
+
+        //- Vector length of each slice. It should be equal to the SIMD width
         // (or number of lanes) on CPUs or to the warp size (or wavefront)
         // on GPUs. Since optimal C can be different from this hardware value,
         // user can modify it by setting its value in the controlDict.
         static label C;
 
-
-    //- Demand-driven data
-
-        //- Map lower values into SELL values
-        mutable std::unique_ptr<labelList> lowerToSELLPtr_;
-
-        //- Map upper values into SELL values
-        mutable std::unique_ptr<labelList> upperToSELLPtr_;
-
-        //- Prefix-sum of elements per slice
-        mutable std::unique_ptr<labelList> sliceBeginsPtr_;
-
-        //- Padded width for each slice
-        mutable std::unique_ptr<labelList> sliceWidthsPtr_;
-
-        //- Packed SELL column indices, padded with INT32_MAX
-        mutable std::unique_ptr<labelList> colsPtr_;
-
-
-    // Private Member Functions
-
-        //- Clear addressing
-        void clearOut();
-
-
-public:
 
     // Generated Methods
 
@@ -120,10 +122,7 @@ public:
         void operator=(const SELLAddressing&) = delete;
 
 
-    // Constructors
-
-        //- Default constructor
-        SELLAddressing();
+    // Constructor
 
         //- Construct with number of equations/rows,
         // number of entries and lduAddressing
@@ -134,16 +133,12 @@ public:
 
 
     //- Destructor
-    virtual ~SELLAddressing() 
-    {
-        clearOut();    
-    };
+    virtual ~SELLAddressing() = default;
 
 
     // Member Functions
 
-        //- Calculate all SELL addressing arrays from an lduAddressing
-        void calcAddr(const lduAddressing& addr) const;
+    // Access
 
         //- Return number of equations/rows
         label numRows() const noexcept
@@ -166,32 +161,35 @@ public:
         //- Return column indices
         const labelUList& cols() const
         {
-            return *colsPtr_;
+            return cols_;
         }
 
         //- Return lowerToSELL
         const labelUList& lowerToSELL() const
         {
-            return *lowerToSELLPtr_;
+            return lowerToSELL_;
         }
 
         //- Return upperToSELL
         const labelUList& upperToSELL() const
         {
-            return *upperToSELLPtr_;
+            return upperToSELL_;
         }
 
         //- Return slicePtr
         const labelUList& sliceBegins() const
         {
-            return *sliceBeginsPtr_;
+            return sliceBegins_;
         }
 
         //- Return sliceWidthPtr
         const labelUList& sliceWidths() const
         {
-            return *sliceWidthsPtr_;
+            return sliceWidths_;
         }
+
+
+    // Info
 
         //- Return info on the amount of padding
         void printInfo(const lduAddressing& addr) const;

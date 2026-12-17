@@ -54,8 +54,7 @@ namespace Foam
 class lduPrimitiveMesh
 :
     public lduMesh,
-    public lduAddressing,
-    public SELLAddressing
+    public lduAddressing
 {
     // Private Data
 
@@ -67,6 +66,9 @@ class lduPrimitiveMesh
 
         //- Demand-driven: graph coloring
         mutable std::unique_ptr<List<DynamicList<label>>> partitions_;
+
+        //- Demand-driven: SELL addressing
+        mutable std::unique_ptr<SELLAddressing> SELLAddrPtr_;
 
         //- List of pointers for each patch
         //  with only those pointing to interfaces being set
@@ -213,18 +215,10 @@ public:
             }
 
             //- Return SELL addressing
-            virtual const SELLAddressing& SELLAddr() const
-            {
-                calcAddr(lduAddr());
-                return *this;
-            }
+            virtual const SELLAddressing& SELLAddr() const;
 
             //- Return non-const SELL addressing
-            virtual SELLAddressing& SELLAddr()
-            {
-                calcAddr(lduAddr());
-                return *this;
-            }
+            virtual SELLAddressing& SELLAddr();
 
             //- Return a list of pointers for each patch
             //- with only those pointing to interfaces being set
