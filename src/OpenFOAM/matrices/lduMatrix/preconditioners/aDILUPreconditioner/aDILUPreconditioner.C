@@ -7,7 +7,9 @@
 -------------------------------------------------------------------------------
     Copyright (C) 2011-2015 OpenFOAM Foundation
     Copyright (C) 2019 OpenCFD Ltd.
-    Copyright (C) 2025 Cineca
+    Copyright (C) 2025-2026 Cineca
+    Copyright (C) 2026 UKRI-STFC.
+    Copyright (C) 2026 Keysight Technologies
 -------------------------------------------------------------------------------
 License
     This file is part of OpenFOAM.
@@ -54,17 +56,6 @@ Foam::aDILUPreconditioner::aDILUPreconditioner
     lduMatrix::preconditioner(sol),
     rD_(sol.matrix().diag().size())
 {
-    const label nCells = rD_.size();
-    const scalar* const __restrict__ diagPtr = sol.matrix().diag().cbegin();
-    solveScalar* __restrict__ rDPtr = rD_.begin();
-
-    foamExecutor exec;
-    auto Lambda1 = [=](label celli)
-    {
-        rDPtr[celli] = diagPtr[celli];
-    };
-    exec.parallelFor(Lambda1, nCells);
-
     calcReciprocalD(rD_, sol.matrix());
 }
 
@@ -77,39 +68,64 @@ void Foam::aDILUPreconditioner::calcReciprocalD
     const lduMatrix& matrix
 )
 {
-    solveScalar* __restrict__ rDPtr = rD.begin();
+    // The (untouched) original diagonal - read-only for the whole pass.
+    const solveScalar* const __restrict__ diagPtr = matrix.diag().cbegin();
 
-    tmp<solveScalarField> rDTmp = tmp<solveScalarField>::New(rD);
-    solveScalarField& rDtmp = rDTmp.ref();
-    solveScalar* __restrict__ rDtmpPtr = rDtmp.begin();
-
-    const label* const __restrict__ uPtr = matrix.lduAddr().upperAddr().cbegin();
     const label* const __restrict__ lPtr = matrix.lduAddr().lowerAddr().cbegin();
 
     const scalar* const __restrict__ upperPtr = matrix.upper().cbegin();
     const scalar* const __restrict__ lowerPtr = matrix.lower().cbegin();
 
-    label nFaces = matrix.upper().size();
+    // CSR-style addressing of the faces for which a cell is the neighbour,
+    // used to gather face contributions per-cell instead of scattering
+    // them with an atomic add (not supported on GPUs).
+    const label* const __restrict__ losortStartPtr =
+        matrix.lduAddr().losortStartAddr().cbegin();
+    const label* const __restrict__ losortPtr =
+        matrix.lduAddr().losortAddr().cbegin();
 
-    foamExecutor exec;
-    auto Lambda1 = [=](label face)
-    {
-        foamAtomic::AtomicAdd
-        (
-            rDtmpPtr[uPtr[face]],
-           -upperPtr[face]*lowerPtr[face]/rDPtr[lPtr[face]]
-        );
-    };
-    exec.parallelFor(Lambda1, nFaces);
-
-    // Calculate the reciprocal of the preconditioned diagonal
     const label nCells = rD.size();
 
-    auto Lambda2 = [=](label cell)
+    // Output buffer is distinct from diagPtr: cells are processed in
+    // arbitrary order and may read each other's original diagonal value
+    // via lPtr, so the result cannot be written in-place until every
+    // cell has finished reading.
+    tmp<solveScalarField> tsumD(new solveScalarField(nCells));
+    solveScalarField& sumD = tsumD.ref();
+    solveScalar* __restrict__ sumDPtr = sumD.begin();
+
+    foamExecutor exec;
+
     {
-        rDPtr[cell] = 1.0/rDtmpPtr[cell];
-    };
-    exec.parallelFor(Lambda2, nCells);
+        const auto kernel = [=](const label celli)
+        {
+            solveScalar sum = diagPtr[celli];
+
+            const label fStart = losortStartPtr[celli];
+            const label fEnd = losortStartPtr[celli + 1];
+
+            for (label i = fStart; i < fEnd; ++i)
+            {
+                const label facei = losortPtr[i];
+                sum -= upperPtr[facei]*lowerPtr[facei]/diagPtr[lPtr[facei]];
+            }
+
+            sumDPtr[celli] = sum;
+        };
+
+        exec.parallelFor(kernel, nCells);
+    }
+
+    // Calculate the reciprocal of the preconditioned diagonal
+    solveScalar* __restrict__ rDPtr = rD.begin();
+
+    {
+        const auto kernel = [=](const label celli)
+        {
+            rDPtr[celli] = 1.0/sumDPtr[celli];
+        };
+        exec.parallelFor(kernel, nCells);
+    }
 }
 
 
@@ -134,41 +150,78 @@ void Foam::aDILUPreconditioner::precondition
     const scalar* const __restrict__ lowerPtr =
         solver_.matrix().lower().cbegin();
 
+    // CSR-style addressing: faces for which a cell is the owner (native
+    // face order) and faces for which a cell is the neighbour (via the
+    // losort permutation). Used to gather face contributions per-cell
+    // instead of scattering them with an atomic add.
+    const label* const __restrict__ ownStartPtr =
+        solver_.matrix().lduAddr().ownerStartAddr().cbegin();
+    const label* const __restrict__ losortStartPtr =
+        solver_.matrix().lduAddr().losortStartAddr().cbegin();
+    const label* const __restrict__ losortPtr =
+        solver_.matrix().lduAddr().losortAddr().cbegin();
+
     const label nCells = wA.size();
-    const label nFaces = solver_.matrix().upper().size();
 
     foamExecutor exec;
-    auto Lambda1 = [=](label cell)
+
     {
-        wAPtr[cell] = rDPtr[cell]*rAPtr[cell];
-    };
-    exec.parallelFor(Lambda1, nCells);
+        const auto kernel = [=](const label celli)
+        {
+            wAPtr[celli] = rDPtr[celli]*rAPtr[celli];
+        };
+        exec.parallelFor(kernel, nCells);
+    }
 
     tmp<solveScalarField> wATmp = tmp<solveScalarField>::New(wA);
     solveScalarField& wAtmp = wATmp.ref();
     solveScalar* __restrict__ wAtmpPtr = wAtmp.begin();
 
-    auto Lambda2 = [=](label face)
+    // Sweep 1 (forward substitution): gather contributions onto each cell
+    // from the faces for which it is the neighbour, using the lower
+    // coefficient (reads only the owner-side wA values, which are
+    // untouched during this sweep).
     {
-        foamAtomic::AtomicAdd
-        (
-            wAtmpPtr[uPtr[face]],
-           -rDPtr[uPtr[face]]*lowerPtr[face]*wAPtr[lPtr[face]]
-        );
-    };
-    exec.parallelFor(Lambda2, nFaces);
+        const auto kernel = [=](const label celli)
+        {
+            solveScalar val = wAPtr[celli];
+
+            const label fStart = losortStartPtr[celli];
+            const label fEnd = losortStartPtr[celli + 1];
+
+            for (label i = fStart; i < fEnd; ++i)
+            {
+                const label facei = losortPtr[i];
+                val -= rDPtr[celli]*lowerPtr[facei]*wAPtr[lPtr[facei]];
+            }
+
+            wAtmpPtr[celli] = val;
+        };
+        exec.parallelFor(kernel, nCells);
+    }
 
     wA = wAtmp;
 
-    auto Lambda3 = [=](label face)
+    // Sweep 2 (backward substitution): gather contributions onto each cell
+    // from the faces for which it is the owner, using the upper coefficient
+    // (reads only the neighbour-side wA values, as just updated by sweep 1).
     {
-        foamAtomic::AtomicAdd
-        (
-            wAtmpPtr[lPtr[face]],
-           -rDPtr[lPtr[face]]*upperPtr[face]*wAPtr[uPtr[face]]
-        );
-    };
-    exec.parallelFor(Lambda3, nFaces);
+        const auto kernel = [=](const label celli)
+        {
+            solveScalar val = wAPtr[celli];
+
+            const label fStart = ownStartPtr[celli];
+            const label fEnd = ownStartPtr[celli + 1];
+
+            for (label facei = fStart; facei < fEnd; ++facei)
+            {
+                val -= rDPtr[celli]*upperPtr[facei]*wAPtr[uPtr[facei]];
+            }
+
+            wAtmpPtr[celli] = val;
+        };
+        exec.parallelFor(kernel, nCells);
+    }
 
     wA = wAtmp;
 }
@@ -195,41 +248,70 @@ void Foam::aDILUPreconditioner::preconditionT
     const scalar* const __restrict__ lowerPtr =
         solver_.matrix().lower().cbegin();
 
+    const label* const __restrict__ ownStartPtr =
+        solver_.matrix().lduAddr().ownerStartAddr().cbegin();
+    const label* const __restrict__ losortStartPtr =
+        solver_.matrix().lduAddr().losortStartAddr().cbegin();
+    const label* const __restrict__ losortPtr =
+        solver_.matrix().lduAddr().losortAddr().cbegin();
+
     const label nCells = wT.size();
-    const label nFaces = solver_.matrix().upper().size();
 
     foamExecutor exec;
-    auto Lambda1 = [=](label cell)
+
     {
-        wTPtr[cell] = rDPtr[cell]*rTPtr[cell];
-    };
-    exec.parallelFor(Lambda1, nCells);
+        const auto kernel = [=](const label celli)
+        {
+            wTPtr[celli] = rDPtr[celli]*rTPtr[celli];
+        };
+        exec.parallelFor(kernel, nCells);
+    }
 
     tmp<solveScalarField> wTTmp = tmp<solveScalarField>::New(wT);
     solveScalarField& wTtmp = wTTmp.ref();
     solveScalar* __restrict__ wTtmpPtr = wTtmp.begin();
 
-    auto Lambda2 = [=](label face)
+    // Transpose sweeps mirror precondition() with the upper and lower
+    // coefficients swapped (the upper-triangular and lower-triangular
+    // factors trade places under transposition).
     {
-        foamAtomic::AtomicAdd
-        (
-            wTtmpPtr[uPtr[face]],
-           -rDPtr[uPtr[face]]*upperPtr[face]*wTPtr[lPtr[face]]
-        );
-    };
-    exec.parallelFor(Lambda2, nFaces);
+        const auto kernel = [=](const label celli)
+        {
+            solveScalar val = wTPtr[celli];
+
+            const label fStart = losortStartPtr[celli];
+            const label fEnd = losortStartPtr[celli + 1];
+
+            for (label i = fStart; i < fEnd; ++i)
+            {
+                const label facei = losortPtr[i];
+                val -= rDPtr[celli]*upperPtr[facei]*wTPtr[lPtr[facei]];
+            }
+
+            wTtmpPtr[celli] = val;
+        };
+        exec.parallelFor(kernel, nCells);
+    }
 
     wT = wTtmp;
 
-    auto Lambda3 = [=](label face)
     {
-        foamAtomic::AtomicAdd
-        (
-            wTtmpPtr[lPtr[face]],
-           -rDPtr[lPtr[face]]*lowerPtr[face]*wTPtr[uPtr[face]]
-        );
-    };
-    exec.parallelFor(Lambda3, nFaces);
+        const auto kernel = [=](const label celli)
+        {
+            solveScalar val = wTPtr[celli];
+
+            const label fStart = ownStartPtr[celli];
+            const label fEnd = ownStartPtr[celli + 1];
+
+            for (label facei = fStart; facei < fEnd; ++facei)
+            {
+                val -= rDPtr[celli]*lowerPtr[facei]*wTPtr[uPtr[facei]];
+            }
+
+            wTtmpPtr[celli] = val;
+        };
+        exec.parallelFor(kernel, nCells);
+    }
 
     wT = wTtmp;
 }

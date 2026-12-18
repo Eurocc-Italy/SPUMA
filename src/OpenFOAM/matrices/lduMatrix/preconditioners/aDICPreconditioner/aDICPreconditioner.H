@@ -7,7 +7,7 @@
 -------------------------------------------------------------------------------
     Copyright (C) 2011 OpenFOAM Foundation
     Copyright (C) 2019 OpenCFD Ltd.
-    Copyright (C) 2025 Cineca
+    Copyright (C) 2025-2026 Cineca
 -------------------------------------------------------------------------------
 License
     This file is part of OpenFOAM.
@@ -33,7 +33,7 @@ Group
 
 Description
     Approximated simplified diagonal-based incomplete LU preconditioner for
-    asymmetric matrices good for GPUs. The reciprocal of the preconditioned
+    symmetric matrices good for GPUs. The reciprocal of the preconditioned
     diagonal is calculated and stored.
 
 SourceFiles

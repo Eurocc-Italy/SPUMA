@@ -7,7 +7,7 @@
 -------------------------------------------------------------------------------
     Copyright (C) 2011-2015 OpenFOAM Foundation
     Copyright (C) 2019 OpenCFD Ltd.
-    Copyright (C) 2025 Cineca
+    Copyright (C) 2025-2026 Cineca
 -------------------------------------------------------------------------------
 License
     This file is part of OpenFOAM.
@@ -68,17 +68,6 @@ Foam::aDILUSmoother::aDILUSmoother
     ),
     rD_(matrix_.diag().size())
 {
-    const label nCells = rD_.size();
-    const scalar* const __restrict__ diagPtr = matrix_.diag().cbegin();
-    solveScalar* __restrict__ rDPtr = rD_.begin();
-
-    foamExecutor exec;
-    auto Lambda1 = [=](label celli)
-    {
-        rDPtr[celli] = diagPtr[celli];
-    };
-    exec.parallelFor(Lambda1, nCells);
-
     aDILUPreconditioner::calcReciprocalD(rD_, matrix_);
 }
 
@@ -103,8 +92,18 @@ void Foam::aDILUSmoother::smooth
     const scalar* const __restrict__ upperPtr = matrix_.upper().cbegin();
     const scalar* const __restrict__ lowerPtr = matrix_.lower().cbegin();
 
+    // CSR-style addressing: faces for which a cell is the owner (native
+    // face order) and faces for which a cell is the neighbour (via the
+    // losort permutation). Used to gather face contributions per-cell
+    // instead of scattering them with an atomic add.
+    const label* const __restrict__ ownStartPtr =
+        matrix_.lduAddr().ownerStartAddr().cbegin();
+    const label* const __restrict__ losortStartPtr =
+        matrix_.lduAddr().losortStartAddr().cbegin();
+    const label* const __restrict__ losortPtr =
+        matrix_.lduAddr().losortAddr().cbegin();
+
     const label nCells = rD_.size();
-    const label nFaces = matrix_.upper().size();
 
     // Temporary storage for the residual
     solveScalarField rA(nCells);
@@ -123,37 +122,64 @@ void Foam::aDILUSmoother::smooth
         );
 
         foamExecutor exec;
-        auto Lambda1 = [=](label celli)
+
         {
-            rAPtr[celli] *= rDPtr[celli];
-        };
-        exec.parallelFor(Lambda1, nCells);
+            const auto kernel = [=](const label celli)
+            {
+                rAPtr[celli] *= rDPtr[celli];
+            };
+            exec.parallelFor(kernel, nCells);
+        }
 
         tmp<solveScalarField> rATmp = tmp<solveScalarField>::New(rA);
         solveScalarField& rAtmp = rATmp.ref();
         solveScalar* __restrict__ rAtmpPtr = rAtmp.begin();
 
-        auto Lambda2 = [=](label face)
+        // Sweep 1 (forward substitution): gather contributions onto each cell
+        // from the faces for which it is the neighbour, using the lower
+        // coefficient (reads only the owner-side wA values, which are
+        // untouched during this sweep).
         {
-            foamAtomic::AtomicAdd
-            (
-                rAtmpPtr[uPtr[face]],
-               -rDPtr[uPtr[face]]*lowerPtr[face]*rAPtr[lPtr[face]]
-            );
-        };
-        exec.parallelFor(Lambda2, nFaces);
+            const auto kernel = [=](const label celli)
+            {
+                solveScalar val = rAPtr[celli];
+
+                const label fStart = losortStartPtr[celli];
+                const label fEnd = losortStartPtr[celli + 1];
+
+                for (label i = fStart; i < fEnd; ++i)
+                {
+                    const label facei = losortPtr[i];
+                    val -= rDPtr[celli]*lowerPtr[facei]*rAPtr[lPtr[facei]];
+                }
+
+                rAtmpPtr[celli] = val;
+            };
+            exec.parallelFor(kernel, nCells);
+        }
 
         rA = rAtmp;
 
-        auto Lambda3 = [=](label face)
+        // Sweep 2 (backward substitution): gather contributions onto each cell
+        // from the faces for which it is the owner, using the upper coefficient
+        // (reads only the neighbour-side wA values, as just updated by sweep 1).
         {
-            foamAtomic::AtomicAdd
-            (
-                rAtmpPtr[lPtr[face]],
-               -rDPtr[lPtr[face]]*upperPtr[face]*rAPtr[uPtr[face]]
-            );
-        };
-        exec.parallelFor(Lambda3, nFaces);
+            const auto kernel = [=](const label celli)
+            {
+                solveScalar val = rAPtr[celli];
+
+                const label fStart = ownStartPtr[celli];
+                const label fEnd = ownStartPtr[celli + 1];
+
+                for (label facei = fStart; facei < fEnd; ++facei)
+                {
+                    val -= rDPtr[celli]*upperPtr[facei]*rAPtr[uPtr[facei]];
+                }
+
+                rAtmpPtr[celli] = val;
+            };
+            exec.parallelFor(kernel, nCells);
+        }
 
         rA = rAtmp;
 
