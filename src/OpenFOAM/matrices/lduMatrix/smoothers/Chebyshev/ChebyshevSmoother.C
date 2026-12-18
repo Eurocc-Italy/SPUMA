@@ -176,7 +176,6 @@ void Foam::ChebyshevSmoother::smooth_
     solveScalar* __restrict__ psiOldPtr = psiOld.begin();
    
     solveScalarField Apsi(nCells);
-    solveScalar* __restrict__ ApsiPtr = Apsi.begin();
 
     solveScalarField wA(nCells);
     solveScalar* __restrict__ wAPtr = wA.begin();

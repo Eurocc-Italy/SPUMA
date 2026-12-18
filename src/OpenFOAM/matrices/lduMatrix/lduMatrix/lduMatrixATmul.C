@@ -61,7 +61,6 @@ void Foam::lduMatrix::Amul
 
     const label startRequest = UPstream::nRequests();
 
-    //get executor
     foamExecutor exec;
 
     // Initialise the update of interfaced interfaces
@@ -91,16 +90,17 @@ void Foam::lduMatrix::Amul
 
         // Note: lowerCSR constructed from lower if available, upper otherwise
         //       so is handling symmetric()
-        const scalar* const __restrict__ lowercsrPtr = lowerCSR().begin();
+        const scalar* const __restrict__ lowercsrPtr =
+            lowerCSR().begin();
 
-        auto LambdaAmul = [=](label cell)
+        const auto kernel = [=](const label celli)
         {
-            solveScalar val = diagPtr[cell]*psiPtr[cell];
+            solveScalar val = diagPtr[celli]*psiPtr[celli];
 
             // Add lower contributions
             {
-                const label start = loStartPtr[cell];
-                const label end = loStartPtr[cell+1];
+                const label start = loStartPtr[celli];
+                const label end = loStartPtr[celli+1];
 
                 for (label i = start; i < end; i++)
                 {
@@ -111,8 +111,8 @@ void Foam::lduMatrix::Amul
 
             // Add upper contributions
             {
-                const label start = oStartPtr[cell];
-                const label end = oStartPtr[cell+1];
+                const label start = oStartPtr[celli];
+                const label end = oStartPtr[celli+1];
 
                 for (label i = start; i < end; i++)
                 {
@@ -121,27 +121,32 @@ void Foam::lduMatrix::Amul
                 }
             }
 
-            ApsiPtr[cell] = val;
+            ApsiPtr[celli] = val;
         };
-        exec.parallelFor(LambdaAmul, nCells);
+        exec.parallelFor(kernel, nCells);
     }
     else
     {
         if (debug == 2) PoutInFunction<< "Amul: ldu-based looping" << endl;
 
         const label nFaces = upper().size();
-        auto LambdaDiag = [=](label cell)
-        {
-            ApsiPtr[cell] = diagPtr[cell]*psiPtr[cell];
-        };
-        exec.parallelFor(LambdaDiag, nCells);
 
-        auto LambdaOffDiag = [=](label face)
         {
-            foamAtomic::AtomicAdd(ApsiPtr[uPtr[face]], lowerPtr[face]*psiPtr[lPtr[face]]);
-            foamAtomic::AtomicAdd(ApsiPtr[lPtr[face]], upperPtr[face]*psiPtr[uPtr[face]]);
-        };
-        exec.parallelFor(LambdaOffDiag, nFaces);
+            const auto kernel = [=](const label celli)
+            {
+                ApsiPtr[celli] = diagPtr[celli]*psiPtr[celli];
+            };
+            exec.parallelFor(kernel, nCells);
+        }
+
+        {
+            const auto kernel = [=](const label facei)
+            {
+                foamAtomic::AtomicAdd(ApsiPtr[uPtr[facei]], lowerPtr[facei]*psiPtr[lPtr[facei]]);
+                foamAtomic::AtomicAdd(ApsiPtr[lPtr[facei]], upperPtr[facei]*psiPtr[uPtr[facei]]);
+            };
+            exec.parallelFor(kernel, nFaces);
+        }
     }
 
     //Update interface interfaces
@@ -157,6 +162,79 @@ void Foam::lduMatrix::Amul
     );
 
     tpsi.clear();
+}
+
+
+void Foam::lduMatrix::Lmul
+(
+    solveScalarField& Apsi,
+    const solveScalarField& psi,
+    const solveScalarField& rD,
+    const scalar omega
+) const
+{
+    const auto& addr = lduAddr();
+
+    solveScalar* __restrict__ ApsiPtr = Apsi.begin();
+
+    const solveScalar* const __restrict__ psiPtr = psi.begin();
+    const solveScalar* const __restrict__ rDPtr = rD.begin();
+
+    foamExecutor exec;
+
+    // --- Multiply psi by the matrix omega * D^-1 * L
+    if (useLowerCSR())
+    {
+        const label *const __restrict__ loStartPtr =
+            addr.losortStartAddr().begin();
+        const label *const __restrict__ lcsrPtr =
+            addr.lowerCSRAddr().begin();
+        const scalar *const __restrict__ lowercsrPtr =
+            lowerCSR().begin();
+
+        const label nCells = diag().size();
+
+        {
+            const auto kernel = [=](const label celli)
+            {
+                const label start = loStartPtr[celli];
+                const label end = loStartPtr[celli + 1];
+
+                solveScalar val = 0.;
+
+                for (label i = start; i < end; i++)
+                {
+                    const label nbrCell = lcsrPtr[i];
+                    val += lowercsrPtr[i] * psiPtr[nbrCell];
+                }
+
+                val *= omega * rDPtr[celli];
+                ApsiPtr[celli] += val;
+            };
+            exec.parallelFor(kernel, nCells);
+        }
+    }
+    else
+    {
+        const label* const __restrict__ uPtr = addr.upperAddr().begin();
+        const label* const __restrict__ lPtr = addr.lowerAddr().begin();
+
+        const scalar* const __restrict__ lowerPtr = lower().begin();
+
+        const label nInternalFaces = upper().size();
+
+        {
+            const auto kernel = [=](const label facei)
+            {
+                foamAtomic::AtomicAdd
+                (
+                    ApsiPtr[uPtr[facei]],
+                    omega * rDPtr[uPtr[facei]] * lowerPtr[facei] * psiPtr[lPtr[facei]]
+                );
+            };
+            exec.parallelFor(kernel, nInternalFaces);
+        }
+    }
 }
 
 
@@ -261,8 +339,6 @@ void Foam::lduMatrix::sumA
             addr.ownerStartAddr().begin();
         const label* const __restrict__ loStartPtr =
             addr.losortStartAddr().begin();
-        const label* const __restrict__ lcsrPtr =
-            addr.lowerCSRAddr().begin();
 
         // Note: lowerCSR constructed from lower if available, upper otherwise
         //       so is handling symmetric()

@@ -95,6 +95,15 @@ public:
             const direction cmpt
         ) const = 0;
 
+        //- Matrix multiplication with updated interfaces.
+        virtual void Lmul
+        (
+            solveScalarField& Apsi,
+            const solveScalarField& psi,
+            const solveScalarField& rD,
+            const scalar omega
+        ) const = 0;
+
         virtual void residual
         (
             solveScalarField& rA,

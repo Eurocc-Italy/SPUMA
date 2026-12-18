@@ -197,6 +197,18 @@ public:
                 const direction cmpt
             ) const;
 
+            //- Lower triangular matrix multiplication (without updated interfaces).
+            void Lmul
+            (
+                solveScalarField& Apsi,
+                const solveScalarField& psi,
+                const solveScalarField& rD,
+                const scalar omega
+            ) const
+            {
+                NotImplemented;
+            };
+
             //- Matrix transpose multiplication with updated interfaces.
             void Tmul
             (
