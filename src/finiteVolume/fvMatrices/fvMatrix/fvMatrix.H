@@ -639,6 +639,9 @@ public:
             //  Solver controls read from fvSolution
             SolverPerformance<Type> solve();
 
+            //- Keep the lduMatrix::residual overloads visible
+            using lduMatrix::residual;
+
             //- Return the matrix residual
             tmp<Field<Type>> residual() const;
 

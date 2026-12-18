@@ -60,6 +60,7 @@ Foam::ChebyshevSmoother::ChebyshevSmoother
 (
     const word& fieldName,
     const lduMatrix& matrix,
+    const std::shared_ptr<SparseMatrix> cMatrix,
     const FieldField<Field, scalar>& interfaceBouCoeffs,
     const FieldField<Field, scalar>& interfaceIntCoeffs,
     const lduInterfaceFieldPtrsList& interfaces,
@@ -70,6 +71,7 @@ Foam::ChebyshevSmoother::ChebyshevSmoother
     (
         fieldName,
         matrix,
+        cMatrix,
         interfaceBouCoeffs,
         interfaceIntCoeffs,
         interfaces,
@@ -205,14 +207,7 @@ void Foam::ChebyshevSmoother::smooth_
     const scalar alpha1 = 2 * rho0 / ((lambdaMax - lambdaMin) * spRadius);
 
     // --- Calculate A.psi
-    if (cmatrix_)
-    {
-        (*cmatrix_).Amul(Apsi, psi, interfaceBouCoeffs_, interfaces_, cmpt);
-    }
-    else
-    {
-        matrix_.Amul(Apsi, psi, interfaceBouCoeffs_, interfaces_, cmpt);
-    }
+    cMatrix_->Amul(Apsi, psi, interfaceBouCoeffs_, interfaces_, cmpt);
 
     preconditioner_->precondition(wA,source - Apsi);
 
@@ -250,14 +245,7 @@ void Foam::ChebyshevSmoother::smooth_
         const scalar alpha1n = 4.* rhon / ((lambdaMax - lambdaMin) * spRadius);
 
         // --- Calculate A.psi
-        if (cmatrix_)
-        {
-            (*cmatrix_).Amul(Apsi, psi, interfaceBouCoeffs_, interfaces_, cmpt);
-        }
-        else
-        {
-            matrix_.Amul(Apsi, psi, interfaceBouCoeffs_, interfaces_, cmpt);
-        }
+        cMatrix_->Amul(Apsi, psi, interfaceBouCoeffs_, interfaces_, cmpt);
         
         preconditioner_->precondition(wA, source - Apsi);
 

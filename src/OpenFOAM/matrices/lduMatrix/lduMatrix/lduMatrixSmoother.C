@@ -67,6 +67,7 @@ Foam::autoPtr<Foam::lduMatrix::smoother> Foam::lduMatrix::smoother::New
 (
     const word& fieldName,
     const lduMatrix& matrix,
+    const std::shared_ptr<SparseMatrix> cMatrix,
     const FieldField<Field, scalar>& interfaceBouCoeffs,
     const FieldField<Field, scalar>& interfaceIntCoeffs,
     const lduInterfaceFieldPtrsList& interfaces,
@@ -111,6 +112,7 @@ Foam::autoPtr<Foam::lduMatrix::smoother> Foam::lduMatrix::smoother::New
             (
                 fieldName,
                 matrix,
+                cMatrix,
                 interfaceBouCoeffs,
                 interfaceIntCoeffs,
                 interfaces,
@@ -139,6 +141,7 @@ Foam::autoPtr<Foam::lduMatrix::smoother> Foam::lduMatrix::smoother::New
             (
                 fieldName,
                 matrix,
+                cMatrix,
                 interfaceBouCoeffs,
                 interfaceIntCoeffs,
                 interfaces,
@@ -162,6 +165,7 @@ Foam::lduMatrix::smoother::smoother
 (
     const word& fieldName,
     const lduMatrix& matrix,
+    const std::shared_ptr<SparseMatrix> cMatrix,
     const FieldField<Field, scalar>& interfaceBouCoeffs,
     const FieldField<Field, scalar>& interfaceIntCoeffs,
     const lduInterfaceFieldPtrsList& interfaces,
@@ -170,7 +174,7 @@ Foam::lduMatrix::smoother::smoother
 :
     fieldName_(fieldName),
     matrix_(matrix),
-    cmatrix_(nullptr),
+    cMatrix_(cMatrix),
     interfaceBouCoeffs_(interfaceBouCoeffs),
     interfaceIntCoeffs_(interfaceIntCoeffs),
     interfaces_(interfaces),

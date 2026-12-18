@@ -54,14 +54,7 @@ Foam::solverPerformance Foam::GAMGSolver::solve
 
     // Calculate A.psi used to calculate the initial residual
     solveScalarField Apsi(psi.size());
-    if (cmatrix_)
-    {
-        (*cmatrix_).Amul(Apsi, psi, interfaceBouCoeffs_, interfaces_, cmpt);
-    }
-    else
-    {
-        matrix_.Amul(Apsi, psi, interfaceBouCoeffs_, interfaces_, cmpt);
-    }
+    cMatrix_->Amul(Apsi, psi, interfaceBouCoeffs_, interfaces_, cmpt);
 
     // Create the storage for the finestCorrection which may be used as a
     // temporary in normFactor
@@ -146,30 +139,15 @@ Foam::solverPerformance Foam::GAMGSolver::solve
             );
 
             // Calculate finest level residual field
-            if (cmatrix_)
-            {
-                (*cmatrix_).residual
-                (
-                    finestResidual,
-                    psi,
-                    tsource(),
-                    interfaceBouCoeffs_,
-                    interfaces_,
-                    cmpt
-                );
-            }
-            else
-            {
-                matrix_.residual
-                (
-                    finestResidual,
-                    psi,
-                    tsource(),
-                    interfaceBouCoeffs_,
-                    interfaces_,
-                    cmpt
-                );
-            }
+            cMatrix_->residual
+            (
+                finestResidual,
+                psi,
+                tsource(),
+                interfaceBouCoeffs_,
+                interfaces_,
+                cmpt
+            );
 
             solverPerf.finalResidual() = gSumMag
             (
@@ -273,7 +251,7 @@ void Foam::GAMGSolver::Vcycle
                             static_cast<const solveScalarField&>(ACf)
                         ),
                         matrixLevels_[leveli],
-                        smoothers[leveli + 1].cmatrix(),
+                        smoothers[leveli + 1].convertedMatrix(),
                         interfaceLevelsBouCoeffs_[leveli],
                         interfaceLevels_[leveli],
                         coarseSources[leveli],
@@ -413,7 +391,7 @@ void Foam::GAMGSolver::Vcycle
                     coarseCorrFields[leveli],
                     ACfRef,
                     matrixLevels_[leveli],
-                    smoothers[leveli + 1].cmatrix(),
+                    smoothers[leveli + 1].convertedMatrix(),
                     interfaceLevelsBouCoeffs_[leveli],
                     interfaceLevels_[leveli],
                     coarseSources[leveli],
@@ -474,7 +452,7 @@ void Foam::GAMGSolver::Vcycle
             finestCorrection,
             Apsi,
             matrix_,
-            cmatrix_,
+            cMatrix_,
             interfaceBouCoeffs_,
             interfaces_,
             finestResidual,
@@ -525,17 +503,13 @@ void Foam::GAMGSolver::initVcycle
         (
             fieldName_,
             matrix_,
+            cMatrix_,
             interfaceBouCoeffs_,
             interfaceIntCoeffs_,
             interfaces_,
             controlDict_
         )
     );
-
-    if (cmatrix_)
-    {
-        smoothers[0].setCMatrix(cmatrix_);
-    }
 
     forAll(matrixLevels_, leveli)
     {
@@ -563,18 +537,13 @@ void Foam::GAMGSolver::initVcycle
                 (
                     fieldName_,
                     matrixLevels_[leveli],
+                    lduMatrixConverter::convert(mat, matrixFormatType()),
                     interfaceLevelsBouCoeffs_[leveli],
                     interfaceLevelsIntCoeffs_[leveli],
                     interfaceLevels_[leveli],
                     controlDict_
                 )
             );
-
-            if (cmatrix_)
-            {
-                auto cmatrixCoarse = lduMatrixConverter::convert(mat, matrixFormatType());
-                smoothers[leveli + 1].setCMatrix(cmatrixCoarse);
-            }
         }
     }
 

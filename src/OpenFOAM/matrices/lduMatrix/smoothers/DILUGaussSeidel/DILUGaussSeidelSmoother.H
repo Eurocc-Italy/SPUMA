@@ -76,6 +76,7 @@ public:
         (
             const word& fieldName,
             const lduMatrix& matrix,
+            const std::shared_ptr<SparseMatrix> cMatrix,
             const FieldField<Field, scalar>& interfaceBouCoeffs,
             const FieldField<Field, scalar>& interfaceIntCoeffs,
             const lduInterfaceFieldPtrsList& interfaces,

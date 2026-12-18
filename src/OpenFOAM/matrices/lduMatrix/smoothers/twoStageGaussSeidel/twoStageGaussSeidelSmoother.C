@@ -50,6 +50,7 @@ Foam::twoStageGaussSeidelSmoother::twoStageGaussSeidelSmoother
 (
     const word& fieldName,
     const lduMatrix& matrix,
+    const std::shared_ptr<SparseMatrix> cMatrix,
     const FieldField<Field, scalar>& interfaceBouCoeffs,
     const FieldField<Field, scalar>& interfaceIntCoeffs,
     const lduInterfaceFieldPtrsList& interfaces,
@@ -60,6 +61,7 @@ Foam::twoStageGaussSeidelSmoother::twoStageGaussSeidelSmoother
     (
         fieldName,
         matrix,
+        cMatrix,
         interfaceBouCoeffs,
         interfaceIntCoeffs,
         interfaces,
@@ -147,14 +149,7 @@ void Foam::twoStageGaussSeidelSmoother::smooth_
         // -- Compute new residual vector (scaled by D^-1)
 
         // --- Calculate A.psi (we use rDr as auxiliary field)
-        if (cmatrix_)
-        {
-            (*cmatrix_).Amul(rDr, psi, interfaceBouCoeffs_, interfaces_, cmpt);
-        }
-        else
-        {
-            matrix_.Amul(rDr, psi, interfaceBouCoeffs_, interfaces_, cmpt);
-        }
+        cMatrix_->Amul(rDr, psi, interfaceBouCoeffs_, interfaces_, cmpt);
 
         // --- Calculate rDr = D^-1 * rA
         // --- Initialize g with rDr

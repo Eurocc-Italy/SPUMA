@@ -102,16 +102,12 @@ Foam::solverPerformance Foam::smoothSolver::solve
         (
             fieldName_,
             matrix_,
+            cMatrix_,
             interfaceBouCoeffs_,
             interfaceIntCoeffs_,
             interfaces_,
             controlDict_
         );
-
-        if (cmatrix_)
-        {
-            smootherPtr->setCMatrix(cmatrix_);
-        }
 
         smootherPtr->smooth
         (
@@ -135,14 +131,7 @@ Foam::solverPerformance Foam::smoothSolver::solve
             solveScalarField temp(psi.size());
 
             // Calculate A.psi
-            if (cmatrix_)
-            {
-                (*cmatrix_).Amul(Apsi, psi, interfaceBouCoeffs_, interfaces_, cmpt);
-            }
-            else
-            {
-                matrix_.Amul(Apsi, psi, interfaceBouCoeffs_, interfaces_, cmpt);
-            }
+            cMatrix_->Amul(Apsi, psi, interfaceBouCoeffs_, interfaces_, cmpt);
 
             // Calculate normalisation factor
             normFactor = this->normFactor(psi, tsource(), Apsi, temp);
@@ -182,16 +171,12 @@ Foam::solverPerformance Foam::smoothSolver::solve
             (
                 fieldName_,
                 matrix_,
+                cMatrix_,
                 interfaceBouCoeffs_,
                 interfaceIntCoeffs_,
                 interfaces_,
                 controlDict_
             );
-
-            if (cmatrix_)
-            {
-                smootherPtr->setCMatrix(cmatrix_);
-            }
 
             // Smoothing loop
             do
@@ -204,30 +189,15 @@ Foam::solverPerformance Foam::smoothSolver::solve
                     nSweeps_
                 );
 
-                if (cmatrix_)
-                {
-                    (*cmatrix_).residual
-                    (
-                        residual,
-                        psi,
-                        source,
-                        interfaceBouCoeffs_,
-                        interfaces_,
-                        cmpt
-                    );
-                }
-                else
-                {
-                    matrix_.residual
-                    (
-                        residual,
-                        psi,
-                        source,
-                        interfaceBouCoeffs_,
-                        interfaces_,
-                        cmpt
-                    );
-                }
+                cMatrix_->residual
+                (
+                    residual,
+                    psi,
+                    source,
+                    interfaceBouCoeffs_,
+                    interfaces_,
+                    cmpt
+                );
 
                 // Calculate the residual to check convergence
                 solverPerf.finalResidual() =

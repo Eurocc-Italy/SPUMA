@@ -83,7 +83,6 @@ Foam::solverPerformance Foam::PCG::scalarSolve
     );
 
     label nCells = psi.size();
-    label nInternalFaces = matrix().lduAddr().upperAddr().size();
 
     solveScalar* __restrict__ psiPtr = psi.begin();
 
@@ -99,14 +98,7 @@ Foam::solverPerformance Foam::PCG::scalarSolve
     foamExecutor exec;
 
     // --- Calculate A.psi
-    if (cmatrix_)
-    {
-        (*cmatrix_).Amul(wA, psi, interfaceBouCoeffs_, interfaces_, cmpt);
-    }
-    else
-    {
-        matrix_.Amul(wA, psi, interfaceBouCoeffs_, interfaces_, cmpt);
-    }
+    cMatrix_->Amul(wA, psi, interfaceBouCoeffs_, interfaces_, cmpt);
 
     // --- Calculate initial residual field
     solveScalarField rA(source - wA);
@@ -182,20 +174,12 @@ Foam::solverPerformance Foam::PCG::scalarSolve
             }
 
             // --- Update preconditioned residual
-            if (cmatrix_)
-            {
-                (*cmatrix_).Amul(wA, pA, interfaceBouCoeffs_, interfaces_, cmpt);
-            }
-            else
-            {
-                matrix_.Amul(wA, pA, interfaceBouCoeffs_, interfaces_, cmpt);
-            }
+            cMatrix_->Amul(wA, pA, interfaceBouCoeffs_, interfaces_, cmpt);
 
             solveScalar wApA = gSumProd(wA, pA, matrix().mesh().comm());
 
             // --- Test for singularity
             if (solverPerf.checkSingularity(mag(wApA)/normFactor)) break;
-
 
             // --- Update solution and residual:
 

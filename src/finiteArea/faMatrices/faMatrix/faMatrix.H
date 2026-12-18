@@ -457,6 +457,9 @@ public:
             //  Solver controls read from faSolution
             SolverPerformance<Type> solve();
 
+            //- Keep the lduMatrix::residual overloads visible
+            using lduMatrix::residual;
+
             //- Return the matrix residual
             tmp<Field<Type>> residual() const;
 

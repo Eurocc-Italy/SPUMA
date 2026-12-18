@@ -50,6 +50,7 @@ Foam::twoStageSymGaussSeidelSmoother::twoStageSymGaussSeidelSmoother
 (
     const word& fieldName,
     const lduMatrix& matrix,
+    const std::shared_ptr<SparseMatrix> cMatrix,
     const FieldField<Field, scalar>& interfaceBouCoeffs,
     const FieldField<Field, scalar>& interfaceIntCoeffs,
     const lduInterfaceFieldPtrsList& interfaces,
@@ -60,6 +61,7 @@ Foam::twoStageSymGaussSeidelSmoother::twoStageSymGaussSeidelSmoother
     (
         fieldName,
         matrix,
+        cMatrix,
         interfaceBouCoeffs,
         interfaceIntCoeffs,
         interfaces,

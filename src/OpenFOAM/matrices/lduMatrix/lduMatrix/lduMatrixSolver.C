@@ -173,7 +173,14 @@ Foam::lduMatrix::solver::solver
 :
     fieldName_(fieldName),
     matrix_(matrix),
-    cmatrix_(nullptr),
+    cMatrix_
+    (
+        lduMatrixConverter::convert
+        (
+            matrix,
+            SparseMatrix::matrixFormatTypes::DEFAULT_MATRIX_FORMAT
+        )
+    ),
     interfaceBouCoeffs_(interfaceBouCoeffs),
     interfaceIntCoeffs_(interfaceIntCoeffs),
     interfaces_(interfaces),
@@ -183,15 +190,13 @@ Foam::lduMatrix::solver::solver
     minIter_(0),
     maxIter_(lduMatrix::defaultMaxIter),
     normType_(lduMatrix::normTypes::DEFAULT_NORM),
+    matrixFormatType_(SparseMatrix::matrixFormatTypes::DEFAULT_MATRIX_FORMAT),
     tolerance_(lduMatrix::defaultTolerance),
     relTol_(Zero),
-    matrixFormatType_(SparseMatrix::matrixFormatTypes::DEFAULT_MATRIX_FORMAT),
 
     profiling_("lduMatrix::solver." + fieldName)
 {
     readControls();
-
-    cmatrix_ = lduMatrixConverter::convert(matrix, matrixFormatType_);
 }
 
 

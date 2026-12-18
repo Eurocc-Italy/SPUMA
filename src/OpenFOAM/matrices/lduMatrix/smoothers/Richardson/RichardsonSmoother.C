@@ -52,6 +52,7 @@ Foam::RichardsonSmoother::RichardsonSmoother
 (
     const word& fieldName,
     const lduMatrix& matrix,
+    const std::shared_ptr<SparseMatrix> cMatrix,
     const FieldField<Field, scalar>& interfaceBouCoeffs,
     const FieldField<Field, scalar>& interfaceIntCoeffs,
     const lduInterfaceFieldPtrsList& interfaces,
@@ -62,6 +63,7 @@ Foam::RichardsonSmoother::RichardsonSmoother
     (
         fieldName,
         matrix,
+        cMatrix,
         interfaceBouCoeffs,
         interfaceIntCoeffs,
         interfaces,
@@ -134,14 +136,7 @@ void Foam::RichardsonSmoother::smooth_
     for (label sweep=0; sweep<nSweeps; sweep++)
     {
         // --- Calculate A.psi
-        if (cmatrix_)
-        {
-            (*cmatrix_).Amul(Apsi, psi, interfaceBouCoeffs_, interfaces_, cmpt);
-        }
-        else
-        {
-            matrix_.Amul(Apsi, psi, interfaceBouCoeffs_, interfaces_, cmpt);
-        }
+        cMatrix_->Amul(Apsi, psi, interfaceBouCoeffs_, interfaces_, cmpt);
 
         auto LambdaUpdatePsi = [=](label celli)
         {

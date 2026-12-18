@@ -87,6 +87,8 @@ Ostream& operator<<(Ostream&, const InfoProxy<lduMatrix>&);
 \*---------------------------------------------------------------------------*/
 
 class lduMatrix
+:
+    public SparseMatrix
 {
     // Private Data
 
@@ -142,14 +144,19 @@ public:
 
         // Protected Data
 
+            //- Name of the field being solved for
             word fieldName_;
+
+            //- Reference to the matrix being solved
             const lduMatrix& matrix_;
+
+            //- Converted matrix (if requested)
+            std::shared_ptr<SparseMatrix> cMatrix_;
+
+            //- Interface boundary coefficients
             const FieldField<Field, scalar>& interfaceBouCoeffs_;
             const FieldField<Field, scalar>& interfaceIntCoeffs_;
             lduInterfaceFieldPtrsList interfaces_;
-
-            //- Converted matrix (if requested)
-            std::shared_ptr<SparseMatrix> cmatrix_;
 
             //- Dictionary of solution controls
             dictionary controlDict_;
@@ -296,6 +303,11 @@ public:
                 return matrix_;
             }
 
+            const std::shared_ptr<SparseMatrix> convertedMatrix() const noexcept
+            {
+                return cMatrix_;
+            }
+
             SparseMatrix::matrixFormatTypes matrixFormatType() const noexcept
             {
                 return matrixFormatType_;
@@ -370,14 +382,19 @@ public:
 
         // Protected Data
 
+            //- Name of the field being solved for
             word fieldName_;
+
+            //- Reference to the matrix being solved
             const lduMatrix& matrix_;
+
+            //- Converted matrix (if requested)
+            const std::shared_ptr<SparseMatrix> cMatrix_;
+
+            //- Interface boundary coefficients
             const FieldField<Field, scalar>& interfaceBouCoeffs_;
             const FieldField<Field, scalar>& interfaceIntCoeffs_;
             const lduInterfaceFieldPtrsList& interfaces_;
-
-            //- Converted matrix (if requested)
-            std::shared_ptr<SparseMatrix> cmatrix_;
 
             //- Dictionary of solution controls
             dictionary controlDict_;
@@ -401,6 +418,7 @@ public:
                 (
                     const word& fieldName,
                     const lduMatrix& matrix,
+                    const std::shared_ptr<SparseMatrix> cMatrix,
                     const FieldField<Field, scalar>& interfaceBouCoeffs,
                     const FieldField<Field, scalar>& interfaceIntCoeffs,
                     const lduInterfaceFieldPtrsList& interfaces,
@@ -409,6 +427,7 @@ public:
                 (
                     fieldName,
                     matrix,
+                    cMatrix,
                     interfaceBouCoeffs,
                     interfaceIntCoeffs,
                     interfaces,
@@ -424,6 +443,7 @@ public:
                 (
                     const word& fieldName,
                     const lduMatrix& matrix,
+                    const std::shared_ptr<SparseMatrix> cMatrix,
                     const FieldField<Field, scalar>& interfaceBouCoeffs,
                     const FieldField<Field, scalar>& interfaceIntCoeffs,
                     const lduInterfaceFieldPtrsList& interfaces,
@@ -432,6 +452,7 @@ public:
                 (
                     fieldName,
                     matrix,
+                    cMatrix,
                     interfaceBouCoeffs,
                     interfaceIntCoeffs,
                     interfaces,
@@ -447,6 +468,7 @@ public:
             (
                 const word& fieldName,
                 const lduMatrix& matrix,
+                const std::shared_ptr<SparseMatrix> cMatrix,
                 const FieldField<Field, scalar>& interfaceBouCoeffs,
                 const FieldField<Field, scalar>& interfaceIntCoeffs,
                 const lduInterfaceFieldPtrsList& interfaces,
@@ -461,6 +483,7 @@ public:
             (
                 const word& fieldName,
                 const lduMatrix& matrix,
+                const std::shared_ptr<SparseMatrix> cMatrix,
                 const FieldField<Field, scalar>& interfaceBouCoeffs,
                 const FieldField<Field, scalar>& interfaceIntCoeffs,
                 const lduInterfaceFieldPtrsList& interfaces,
@@ -484,14 +507,9 @@ public:
                 return matrix_;
             }
 
-            const std::shared_ptr<SparseMatrix> cmatrix() const noexcept
+            const std::shared_ptr<SparseMatrix> convertedMatrix() const noexcept
             {
-                return cmatrix_;
-            }
-
-            void setCMatrix(std::shared_ptr<SparseMatrix> matrix) noexcept
-            {
-                cmatrix_ = matrix;
+                return cMatrix_;
             }
 
             const FieldField<Field, scalar>& interfaceBouCoeffs() const noexcept

@@ -40,7 +40,13 @@ std::shared_ptr<Foam::SparseMatrix> Foam::lduMatrixConverter::convert
     {
         case SparseMatrix::matrixFormatTypes::DEFAULT_MATRIX_FORMAT:
         {
-            return nullptr;
+            // Non-owning shared_ptr with a no-op deleter
+            std::shared_ptr<SparseMatrix> p
+            (
+                const_cast<lduMatrix*>(&mat), 
+                [](SparseMatrix*){}
+            );
+            return p;
         }
 
         case SparseMatrix::matrixFormatTypes::SELL_MATRIX_FORMAT:
@@ -53,6 +59,8 @@ std::shared_ptr<Foam::SparseMatrix> Foam::lduMatrixConverter::convert
                 << "Unknown matrix format conversion. " 
                 << exit(FatalError);
     }
+
+    return nullptr;
 }
 
 

@@ -49,6 +49,7 @@ Foam::aDICSmoother::aDICSmoother
 (
     const word& fieldName,
     const lduMatrix& matrix,
+    const std::shared_ptr<SparseMatrix> cMatrix,
     const FieldField<Field, scalar>& interfaceBouCoeffs,
     const FieldField<Field, scalar>& interfaceIntCoeffs,
     const lduInterfaceFieldPtrsList& interfaces,
@@ -59,6 +60,7 @@ Foam::aDICSmoother::aDICSmoother
     (
         fieldName,
         matrix,
+        cMatrix,
         interfaceBouCoeffs,
         interfaceIntCoeffs,
         interfaces,

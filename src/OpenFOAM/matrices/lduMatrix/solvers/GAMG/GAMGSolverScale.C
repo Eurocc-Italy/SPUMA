@@ -37,35 +37,21 @@ void Foam::GAMGSolver::scale
     solveScalarField& field,
     solveScalarField& Acf,
     const lduMatrix& A,
-    const std::shared_ptr<SparseMatrix> cmatrix,
+    const std::shared_ptr<SparseMatrix> cMatrix,
     const FieldField<Field, scalar>& interfaceLevelBouCoeffs,
     const lduInterfaceFieldPtrsList& interfaceLevel,
     const solveScalarField& source,
     const direction cmpt
 ) const
 {
-    if (cmatrix)
-    {
-        (*cmatrix).Amul
-        (
-            Acf,
-            field,
-            interfaceLevelBouCoeffs,
-            interfaceLevel,
-            cmpt
-        );
-    }
-    else
-    {
-        A.Amul
-        (
-            Acf,
-            field,
-            interfaceLevelBouCoeffs,
-            interfaceLevel,
-            cmpt
-        );
-    }
+    (*cMatrix).Amul
+    (
+        Acf,
+        field,
+        interfaceLevelBouCoeffs,
+        interfaceLevel,
+        cmpt
+    );
 
     const label nCells = field.size();
     solveScalar* __restrict__ fieldPtr = field.begin();

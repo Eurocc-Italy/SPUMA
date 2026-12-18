@@ -71,6 +71,9 @@ namespace Foam
 // Forward Declarations
 class SELLMatrix;
 
+Ostream& operator<<(Ostream&, const SELLMatrix&);
+Ostream& operator<<(Ostream&, const InfoProxy<SELLMatrix>&);
+
 
 /*---------------------------------------------------------------------------*\
                            Class SELLMatrix Declaration
